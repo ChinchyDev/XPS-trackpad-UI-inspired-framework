@@ -4,8 +4,7 @@
 // Also warns when the accent is too close to a signal colour (ok / warn / err / info).
 // Hue and chroma are kept; only lightness moves, and only as far as needed to reach 3:1 (fill, light-bar) and 4.5:1 (text) on every surface.
 const fs = require('fs'); const path = require('path');
-const { deriveSignal, oklchStr, contrast, parse } = require('./colors');
-const { differenceEuclidean } = require('culori');
+const { deriveSignal, oklchStr, contrast, parse, differenceEuclidean } = require('./colors');
 const okDistance = differenceEuclidean('oklab');
 /** Below this OKLab distance two fills read as the same colour side by side (Pinterest red vs the critical red = 0.03; default cyan vs sky-blue notice = 0.17). */
 const TOO_CLOSE = 0.08;
