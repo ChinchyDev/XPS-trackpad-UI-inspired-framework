@@ -76,7 +76,7 @@ test.describe('edgelit doctor', () => {
     fs.rmSync(path.join(dir, 'dist', 'accents.css'));
     const r = run(dir);
     expect(r.status).toBe(1);
-    expect(r.stdout).toMatch(/✗ framework — missing: dist\/accents\.css/);
+    expect(r.stdout).toMatch(/✗ framework — missing under \.\/: dist\/accents\.css/);
   });
 
   test('a page without <body class="me"> fails the scope check', () => {
@@ -85,6 +85,20 @@ test.describe('edgelit doctor', () => {
     const r = run(dir);
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/✗ scope — 1 page\(s\) lack <body class="me">: plain\.html/);
+  });
+
+  test('scope check accepts me anywhere in the class list and uppercase tags', () => {
+    const dir = healthyProject();
+    fs.writeFileSync(path.join(dir, 'index.html'), '<HTML><BODY CLASS="app me dark">x</BODY></HTML>');
+    const r = run(dir);
+    expect(r.stdout).toMatch(/✓ scope/);
+  });
+
+  test('signals:{} does not demand a config.css that renderConfigCss would never emit', () => {
+    const dir = healthyProject();
+    fs.writeFileSync(path.join(dir, 'edgelit.config.json'), JSON.stringify({ ...VALID_CFG, signals: {} }));
+    const r = run(dir);
+    expect(r.stdout).toMatch(/✓ config\.css — correctly absent/);
   });
 
   test('fonts:"google" without Google Fonts links fails; links with fonts:"self-host" also fails', () => {

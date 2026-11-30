@@ -81,9 +81,17 @@ function findUp(dir, names) {
   }
 }
 
+/** Where the framework files live relative to the project root: '' (copied to root, the zip layout)
+ *  or 'agent-kit/' (the kit folder kept intact, per kit-src/README.md). */
+function frameworkDir(cwd) {
+  if (fs.existsSync(path.join(cwd, 'edgelit.css'))) return '';
+  if (fs.existsSync(path.join(cwd, 'agent-kit', 'edgelit.css'))) return 'agent-kit/'; // forward slashes: also used inside generated href/src
+  return '';
+}
+
 /** Surfaces + signal bases for accent derivation: nearest dist/tokens.json walking up from cwd, else stock. */
 function loadSurfaces(cwd) {
-  const tj = findUp(cwd, ['dist/tokens.json']);
+  const tj = findUp(cwd, ['dist/tokens.json', 'agent-kit/dist/tokens.json']);
   if (!tj) return { ...STOCK, source: 'stock (no dist/tokens.json found — using shipped defaults)' };
   try {
     const t = readJson(tj);
@@ -116,14 +124,14 @@ function validateConfig(cfg) {
   if (a !== null && a !== undefined) {
     const keys = Object.keys(a);
     if (keys.length !== 1) bad('accent must be null, {seed}, {preset} or {custom}');
-    else if (a.seed !== undefined && !COLOR.parse(a.seed)) bad(`accent.seed is not a parseable colour: ${JSON.stringify(a.seed)}`);
-    else if (a.preset !== undefined && !ACCENT_PRESETS.includes(a.preset)) bad(`accent.preset must be one of ${ACCENT_PRESETS.join('|')} (got ${JSON.stringify(a.preset)})`);
+    else if (a.seed !== undefined) { if (!COLOR.parse(a.seed)) bad(`accent.seed is not a parseable colour: ${JSON.stringify(a.seed)}`); }
+    else if (a.preset !== undefined) { if (!ACCENT_PRESETS.includes(a.preset)) bad(`accent.preset must be one of ${ACCENT_PRESETS.join('|')} (got ${JSON.stringify(a.preset)})`); }
     else if (a.custom !== undefined) {
       for (const mode of ['dark', 'light']) {
         const m = a.custom?.[mode];
         if (!m || !COLOR.parse(m.fill) || !COLOR.parse(m.text)) bad(`accent.custom.${mode} needs parseable {fill, text}`);
       }
-    }
+    } else bad('accent must be {seed}, {preset} or {custom}');
   }
   if (cfg.signals !== null && cfg.signals !== undefined) {
     if (typeof cfg.signals !== 'object') bad('signals must be null or an object keyed by ok|warn|err|info');
@@ -236,19 +244,39 @@ const THEME_BOOT = (def, choices) => `<script>
   })();
 </script>`;
 
+/** Glyph ids that exist ONLY in the extended sprite (best-effort constant; sprite files are consulted first when reachable). */
+const EXTENDED_GUESS = new Set(['cart', 'bag', 'tag', 'receipt', 'box', 'truck', 'star', 'percent', 'credit-card', 'cash', 'wallet', 'chart-column', 'chart-line', 'chart-bars', 'trend-up', 'trend-down', 'pulse', 'signal-bars', 'battery', 'home', 'grid', 'list', 'external', 'send', 'inbox', 'layers', 'panel-left', 'compass', 'map-pin', 'check-badge', 'x-badge', 'eye-off', 'user', 'log-out', 'log-in', 'share', 'bookmark', 'flag', 'gift', 'printer', 'image', 'camera', 'music', 'volume', 'mic', 'award', 'crown', 'archive', 'shield', 'sort', 'code', 'bug', 'database', 'zap', 'snowflake', 'expand']);
+
+/** Does the config's icon list need edgelit-icons-extended.js? Precise when sprite files are reachable. */
+function needsExtendedIcons(cfg, cwd) {
+  const icons = Array.isArray(cfg.icons) ? cfg.icons : [];
+  if (!icons.length) return false;
+  const ext = findUp(cwd, ['icons/sprite-extended.svg', 'agent-kit/icons/sprite-extended.svg']);
+  const core = findUp(cwd, ['icons/sprite.svg', 'agent-kit/icons/sprite.svg']);
+  if (ext && core) {
+    const ids = f => new Set([...fs.readFileSync(f, 'utf8').matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => m[1]));
+    const c = ids(core);
+    return icons.some(i => ids(ext).has(i) && !c.has(i));
+  }
+  return icons.some(i => EXTENDED_GUESS.has(i));
+}
+
 function renderStarter(cfg, opts = {}) {
   const p = opts.prefix || '';
   const tplPath = ['kit-src/starter.template.html', 'starter.template.html'].map(f => path.join(__dirname, f)).find(fs.existsSync);
   if (!tplPath) throw new Error('starter.template.html not found next to edgelit-init.js (ship kit-src/starter.template.html with the CLI)');
   const tpl = fs.readFileSync(tplPath, 'utf8');
   const fontLinks = cfg.fonts === 'google' ? GOOGLE_FONT_LINKS + '\n' : cfg.fonts === 'self-host' ? '  <!-- Fonts: self-hosted (edgelit.css imports fonts/fonts.css where the kit ships them). -->\n' : '  <!-- Fonts: fallback stacks only (no webfonts). -->\n';
-  const configCss = opts.configCss ? `  <link rel="stylesheet" href="${p}edgelit.config.css">\n` : '';
+  // edgelit.config.css is always written at the project root, next to starter.html — never under agent-kit/.
+  const configCss = opts.configCss ? '  <link rel="stylesheet" href="edgelit.config.css">\n' : '';
+  const iconsScript = opts.extendedIcons ? `<script src="${p}edgelit-icons-extended.js"></script>\n` : '';
   return tpl
     .replace(/\{\{prefix\}\}/g, p)
     .replace('{{dir}}', cfg.direction)
     .replace('{{htmlAttrs}}', htmlAttrs(cfg))
     .replace('{{fontLinks}}', fontLinks)
     .replace('{{configCssLink}}', configCss)
+    .replace('{{iconsScript}}', iconsScript)
     .replace('{{cspComment}}', `  <!-- CSP hint (adjust to your server): ${cspHint(cfg)} -->\n`)
     .replace('{{themeBoot}}', THEME_BOOT(cfg.theme.default, cfg.theme.choices || THEME_CHOICES));
 }
@@ -274,21 +302,24 @@ function overlayBlock(cfg, resolved) {
   ].join('\n');
 }
 
-/** Insert or replace the delimited edgelit-config block in a DESIGN.md string. Returns {content, changed}. */
+/** Insert or replace the delimited edgelit-config block in a DESIGN.md string. Returns {content, changed, orphan}. */
 function upsertOverlay(design, block) {
   const re = new RegExp(OVERLAY_START.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*?' + OVERLAY_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
   if (re.test(design)) {
     const next = design.replace(re, block.trimEnd());
     return { content: next.endsWith('\n') ? next : next + '\n', changed: next !== design };
   }
+  // An orphaned start marker (hand-edit/merge damage) would make the NEXT run's lazy match
+  // swallow everything up to the appended end marker — refuse to touch the file instead.
+  if (design.includes(OVERLAY_START)) return { content: design, changed: false, orphan: true };
   const sep = design.endsWith('\n') ? '' : '\n';
   return { content: design + sep + '\n' + block, changed: true };
 }
 
 function findDesignMd(cwd, kitPath) {
-  if (kitPath) return path.resolve(cwd, kitPath);
-  const cand = path.join(cwd, 'agent-kit', 'DESIGN.md');
-  return fs.existsSync(cand) ? cand : null;
+  if (kitPath) { const p = path.resolve(cwd, kitPath); return fs.existsSync(p) && fs.statSync(p).isFile() ? p : null; }
+  for (const rel of ['agent-kit/DESIGN.md', 'DESIGN.md']) { const p = path.join(cwd, rel); if (fs.existsSync(p)) return p; }
+  return null;
 }
 
 /* ------------------------------------------------------------------ outputs */
@@ -301,11 +332,13 @@ function planOutputs(cfg, cwd, resolved, kitPath) {
   writes.push({ file: path.join(cwd, CONFIG_FILE), content: JSON.stringify(cfg, null, 2) + '\n', label: CONFIG_FILE });
   if (needsCss) writes.push({ file: configCssPath, content: css, label: CSS_FILE });
   else if (fs.existsSync(configCssPath)) deletes.push(configCssPath);
-  writes.push({ file: path.join(cwd, STARTER_FILE), content: renderStarter(cfg, { configCss: needsCss }), label: STARTER_FILE });
+  const fwPrefix = frameworkDir(cwd);
+  writes.push({ file: path.join(cwd, STARTER_FILE), content: renderStarter(cfg, { prefix: fwPrefix, configCss: needsCss, extendedIcons: needsExtendedIcons(cfg, cwd) }), label: STARTER_FILE });
   const designPath = findDesignMd(cwd, kitPath);
   if (designPath && fs.existsSync(designPath)) {
-    const { content } = upsertOverlay(fs.readFileSync(designPath, 'utf8'), overlayBlock(cfg, resolved));
-    writes.push({ file: designPath, content, label: path.relative(cwd, designPath) });
+    const up = upsertOverlay(fs.readFileSync(designPath, 'utf8'), overlayBlock(cfg, resolved));
+    if (up.orphan) console.warn(`  ! ${path.relative(cwd, designPath)} has an edgelit-config:start marker without an end marker — left untouched; repair it by hand`);
+    writes.push({ file: designPath, content: up.content, label: path.relative(cwd, designPath) });
   }
   return { writes, deletes };
 }
@@ -370,12 +403,18 @@ async function questionnaire(rl, base, opts) {
 /* ------------------------------------------------------------------ CLI flows */
 function parseArgs(argv) {
   const args = { _: [] };
+  const VALUE_FLAGS = new Set(['dir', 'kit', 'stack', 'theme', 'density', 'direction', 'motion', 'accent', 'fonts', 'icons']);
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x.startsWith('--')) {
-      const k = x.slice(2);
+      let k = x.slice(2), inline;
+      const eq = k.indexOf('=');
+      if (eq !== -1) { inline = k.slice(eq + 1); k = k.slice(0, eq); }
       if (['yes', 'json', 'force', 'fix', 'version', 'help'].includes(k)) args[k] = true;
-      else if (i + 1 < argv.length) args[k] = argv[++i];
+      else if (inline !== undefined) args[k] = inline;
+      else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) args[k] = argv[++i];
+      else if (VALUE_FLAGS.has(k)) { console.error(`edgelit-init: --${k} needs a value`); process.exit(2); }
+      else args[k] = true;
     } else args._.push(x);
   }
   return args;
@@ -406,7 +445,11 @@ function answersFromFlags(args, base) {
 async function runInitOrConfig(cmd, args) {
   const cwd = path.resolve(args.dir || process.cwd());
   const cfgPath = path.join(cwd, CONFIG_FILE);
-  const existing = fs.existsSync(cfgPath) ? readJson(cfgPath) : null;
+  let existing = null;
+  if (fs.existsSync(cfgPath)) {
+    try { existing = readJson(cfgPath); }
+    catch (e) { console.error(`edgelit: ${CONFIG_FILE} is not parseable JSON: ${e.message}`); process.exit(1); }
+  }
   if (cmd === 'init' && existing) { console.log(`${CONFIG_FILE} already exists — running config update instead.`); cmd = 'config'; }
   if (cmd === 'config' && !existing) { console.log('no edgelit.config.json found — running init.'); cmd = 'init'; }
 
@@ -473,7 +516,7 @@ async function runInitOrConfig(cmd, args) {
   console.log(`\nedgelit config written to ${cwd}`);
   for (const w of writes) console.log(`  ${w.label}`);
   for (const d of deletes) console.log(`  removed ${path.basename(d)} (no longer needed)`);
-  const designPath = findDesignMd(cwd);
+  const designPath = findDesignMd(cwd, args.kit);
   if (!designPath) console.log('  (no agent-kit/DESIGN.md found — copy agent-kit/ from the package to give agents this config, or pass --kit <path>)');
   console.log(`\nCSP hint: ${cspHint(cfg)}`);
   console.log('Link order: edgelit.css, then edgelit.config.css (if present), then your page CSS.');
@@ -490,7 +533,7 @@ function listHtml(dir, out = []) {
   }
   return out;
 }
-const hasMeScope = html => /<body[^>]*class\s*=\s*["']?[^"'>\s]*\bme\b/.test(html);
+const hasMeScope = html => /<body[^>]*class\s*=\s*["'][^"']*\bme\b/i.test(html) || /<body[^>]*class\s*=\s*me(?:\s|>)/i.test(html);
 
 async function runDoctor(args) {
   const cwd = path.resolve(args.dir || process.cwd());
@@ -506,7 +549,9 @@ async function runDoctor(args) {
     if (cfgErrs.length) check(false, 'config', `${CONFIG_FILE} invalid: ${cfgErrs[0]}`, 'fix edgelit.config.json or re-run: node edgelit-init.js config');
     else check(true, 'config', `${CONFIG_FILE} valid (v${cfg.version})`);
   }
-  const needsCss = !!(cfg && cfg.accent && (cfg.accent.seed || cfg.accent.custom) || cfg && cfg.signals);
+  // config.css exists iff renderConfigCss would emit something (accent seed/custom or signal overrides)
+  const cssProbe = cfg && !cfgErrs.length ? renderConfigCss(cfg, resolveAccent(cfg, loadSurfaces(cwd))) : null;
+  const needsCss = !!cssProbe;
   if (cfg) {
     const has = fs.existsSync(cssPath);
     if (needsCss && !has) check(false, 'config.css', 'config needs overrides but edgelit.config.css is missing', args.fix ? '(auto-fixable)' : 'run: node edgelit-init.js config');
@@ -514,9 +559,11 @@ async function runDoctor(args) {
     else check(true, 'config.css', needsCss ? 'present as required' : 'correctly absent');
   }
 
-  // 2. framework files
-  const missing = ['edgelit.css', 'dist/tokens.css', 'dist/fallback.css', 'dist/accents.css'].filter(f => !fs.existsSync(path.join(cwd, f)));
-  check(missing.length === 0, 'framework', missing.length ? `missing: ${missing.join(', ')}` : 'edgelit.css + dist/ present');
+  // 2. framework files — at the project root (zip layout) or inside agent-kit/ (kit layout)
+  const fwDir = frameworkDir(cwd);
+  const fwBase = fwDir ? path.join(cwd, fwDir) : cwd;
+  const missing = ['edgelit.css', 'dist/tokens.css', 'dist/fallback.css', 'dist/accents.css'].filter(f => !fs.existsSync(path.join(fwBase, f)));
+  check(missing.length === 0, 'framework', missing.length ? `missing under ${fwDir || '.'}/: ${missing.join(', ')}` : `edgelit.css + dist/ present${fwDir ? ` (${fwDir})` : ''}`);
 
   // 3. <body class="me">
   const htmls = listHtml(cwd);
@@ -562,7 +609,7 @@ async function runDoctor(args) {
   } else check(true, 'kit', 'no agent-kit/DESIGN.md — skipped');
 
   // 7. accent re-check against current surfaces
-  const tj = findUp(cwd, ['dist/tokens.json']);
+  const tj = findUp(cwd, ['dist/tokens.json', 'agent-kit/dist/tokens.json']);
   if (tj && cfg?.accent?.seed) {
     try {
       const t = readJson(tj);
@@ -614,9 +661,6 @@ async function runDoctor(args) {
   console.log(fails ? `\nedgelit doctor: ${fails} check(s) failed${fixed ? ' (fixes applied — re-run doctor to confirm)' : ''}` : '\nedgelit doctor: all checks passed');
   process.exitCode = fails ? 1 : 0;
 }
-// Fallback guess set for extended-only glyphs when sprite files aren't reachable (kit/zip layouts vary).
-const EXTENDED_GUESS = new Set(['cart', 'bag', 'tag', 'receipt', 'box', 'truck', 'star', 'percent', 'credit-card', 'cash', 'wallet', 'chart-column', 'chart-line', 'chart-bars', 'trend-up', 'trend-down', 'pulse', 'signal-bars', 'battery', 'home', 'grid', 'list', 'external', 'send', 'inbox', 'layers', 'panel-left', 'compass', 'map-pin', 'check-badge', 'x-badge', 'eye-off', 'user', 'log-out', 'log-in', 'share', 'bookmark', 'flag', 'gift', 'printer', 'image', 'camera', 'music', 'volume', 'mic', 'award', 'crown', 'archive', 'shield', 'sort', 'code', 'bug', 'database', 'zap', 'snowflake', 'expand']);
-
 /* ------------------------------------------------------------------ entry */
 async function main() {
   const args = parseArgs(process.argv.slice(2));
