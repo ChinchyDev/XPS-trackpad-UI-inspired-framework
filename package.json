@@ -22,6 +22,6 @@
     "postcss": "^8.5.32",
     "style-dictionary": "^5.8.0"
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "license": "MIT"
 }

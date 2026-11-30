@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 — 2026-12-01
+
+### Added
+- **Theme presets** — `midnight` (a cooler, deeper dark), `paper` (a warmer light) and `contrast` (pushed separations) are complete themes in `tokens/presets/`, emitted as `[data-theme="…"]` blocks. They need no JavaScript: `data-theme="midnight"` on `<html>` just works, and every preset passes the same WCAG contrast gate as the defaults at build time. `ME.theme.set()`/`apply()` accept preset ids when the page declares them via `data-edgelit-themes="dark light midnight paper contrast"` (default allowlist stays `dark light`; unknown stored values still fall back to `prefers-color-scheme`). Adding a preset is one JSON file + `npm run build:tokens`.
+- **Accent presets** — `data-accent="violet"`, `"magenta"`, `"lime"` or `"moss"` on the same element as `data-theme` recolours every lit edge with zero CSS. `scripts/build-accents.js` derives each seed through the same contrast + signal-distance gate as a custom accent and emits `dist/accents.css` with separate dark and light-scheme rules. Presets assume the stock surfaces; custom surface rebrands should re-derive.
+- **Density `spacious`** — `data-density="spacious"` raises control height to 52px. It is declared after the 44px touch floor so it survives on coarse pointers (28 / 36 / 44 / 52 for compact / default / roomy / spacious).
+- **Motion presets** — `data-motion="calm"` on any ancestor keeps every state change but shortens `--dur` to .12s, stops the orbiting busy-light and makes edge fades instant; `"full"` is the explicit default. `prefers-reduced-motion` still wins over both.
+- **`garden2.html`** — a preset playground (repo root, dev page): segmented controls for theme, accent, density and motion with a live token readout, plus demos of every 1.3.0 element.
+
+### Fixed
+- `<me-drawer>` now returns focus to the invoker on WebKit: WebKit does not focus `<button>` on mouse click (mousedown blurs to `<body>`), so click-opened drawers captured no invoker. The last pointerdown on a focusable element is now tracked as a fallback.
+- The `data-motion="calm"` overrides live in the components cascade layer so they actually beat the orbit animation and edge-light transitions they cancel.
+
 ## 1.3.0 — 2026-11-30
 
 ### Added
