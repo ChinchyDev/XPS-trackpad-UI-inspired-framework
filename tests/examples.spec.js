@@ -102,6 +102,27 @@ test.describe('landing', () => {
   });
 });
 
+test.describe('workbench', () => {
+  test('every component renders a preview and a snippet; overlays and toast work', async ({ page }) => {
+    const { errs, missing } = await open(page, 'workbench.html');
+    expect(errs).toEqual([]); expect(missing).toEqual([]);
+    const keys = await page.evaluate(() => [...document.querySelectorAll('.wb-item')].map(b => b.dataset.k));
+    expect(keys.length).toBeGreaterThanOrEqual(15);
+    for (const k of keys) {
+      await page.click(`.wb-item[data-k='${k}']`);
+      await page.waitForTimeout(100);
+      const r = await page.evaluate(() => ({ h: document.getElementById('wb-stage').innerHTML.length, s: document.getElementById('wb-snippet').textContent.length }));
+      expect(r.h, `${k} preview`).toBeGreaterThan(10);
+      expect(r.s, `${k} snippet`).toBeGreaterThan(10);
+    }
+    await page.click(`.wb-item[data-k='toast']`);
+    await page.click('#wb-toast-btn');
+    await expect(page.locator('.me-toasts')).not.toBeEmpty();
+    await page.click(`.wb-item[data-k='dialog']`);
+    await expect(page.locator('#wb-open')).toBeVisible();
+  });
+});
+
 test.describe('rtl', () => {
   test('dir="rtl" layout holds and the dir toggle works both ways', async ({ page }) => {
     const { errs } = await open(page, 'samples/rtl/index.html');

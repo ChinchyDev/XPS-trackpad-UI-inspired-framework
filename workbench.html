@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-edgelit-themes="dark light midnight paper contrast">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdgeLit — Component workbench</title>
+<link rel="stylesheet" href="edgelit.css">
+<style>
+  /* Page layout only. Controls, states and light effects all come from edgelit.css. */
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+  .wb { display: grid; grid-template-columns: 220px minmax(0,1fr); min-height: 100vh; }
+  .wb-list { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 16px 12px; border-inline-end: 1px solid var(--stroke-divider); background: var(--color-panel); }
+  .wb-list .me-label { padding: 0 8px 8px; display: block; }
+  .wb-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; background: none; color: var(--color-text-muted); font: inherit; font-size: 13.5px; text-align: start; border-radius: var(--radius-soft); cursor: pointer; }
+  .wb-item:hover { background: var(--sig-fill); color: var(--color-text-primary); }
+  .wb-item[aria-current] { color: var(--sig-text); background: var(--sig-fill); }
+  .wb-item .me-ico { width: 14px; height: 14px; flex: none; }
+  .wb-main { padding: 24px 32px 64px; max-width: 980px; }
+  .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .wb-opts { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 14px 16px; background: var(--color-panel); border: 1px solid var(--stroke-divider); border-radius: var(--radius-micro); margin-bottom: 20px; }
+  .wb-opts .me-label { flex: none; }
+  .wb-stage { border: 1px dashed var(--stroke-divider-hover); border-radius: var(--radius-micro); padding: 40px 32px; background: var(--color-surface); display: flex; align-items: center; justify-content: center; min-height: 180px; margin-bottom: 20px; }
+  .wb-stage > * { max-width: 100%; }
+  .wb-code { position: relative; }
+  pre.wb-snippet { background: var(--color-panel); border: 1px solid var(--stroke-divider); border-radius: var(--radius-micro); padding: 16px; overflow-x: auto; margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--color-text-primary); white-space: pre; }
+  .wb-copy { position: absolute; top: 10px; inset-inline-end: 10px; }
+  @media (max-width: 760px) {
+    .wb { grid-template-columns: 1fr; }
+    .wb-list { position: static; height: auto; display: flex; gap: 4px; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var(--stroke-divider); padding: 10px 16px; }
+    .wb-list .me-label { display: none; }
+    .wb-item { white-space: nowrap; }
+    .wb-main { padding: 16px; }
+  }
+</style>
+</head>
+<body class="me">
+<script src="edgelit-icons.js"></script>
+<script src="edgelit-icons-extended.js"></script>
+
+<div class="wb">
+  <nav class="wb-list" aria-label="Components" id="wb-list"><span class="me-label">Components</span></nav>
+  <main class="wb-main">
+    <div class="wb-head">
+      <div><div class="me-title" id="wb-title">Button</div><span class="me-dim" id="wb-desc"></span></div>
+      <div class="me-row">
+        <div class="me-segmented" id="seg-theme" role="group" aria-label="Theme"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light" aria-pressed="false">Light</button></div>
+        <div class="me-segmented" id="seg-density" role="group" aria-label="Density"><button data-v="" aria-pressed="true">Default</button><button data-v="spacious" aria-pressed="false">Spacious</button></div>
+      </div>
+    </div>
+    <div class="wb-opts" id="wb-opts"></div>
+    <div class="wb-stage" id="wb-stage"></div>
+    <div class="wb-code"><button class="me-btn me-btn--ghost me-btn--icon wb-copy" id="wb-copy" aria-label="Copy snippet"><svg class="me-ico" aria-hidden="true"><use href="#i-copy"/></svg></button><pre class="wb-snippet" id="wb-snippet"></pre></div>
+  </main>
+</div>
+
+<script src="edgelit.js"></script>
+<script src="edgelit-elements.js"></script>
+<script>
+/* Each component: options (rendered as controls) + preview(html, opts) + snippet(opts).
+   opts = { signal, variant, state, size, label } */
+const C = {
+  button: {
+    label: 'Button', icon: 'i-zap', desc: 'me-btn weights and signals',
+    opts: { signal: ['', 'ok', 'warn', 'err', 'info'], variant: ['primary', 'ghost', 'danger'], state: ['default', 'disabled', 'busy', 'lit'] },
+    html: o => `<button class="me-btn${o.variant !== 'default' ? ' me-btn--' + o.variant : ''}" ${o.state === 'disabled' ? 'disabled' : ''} ${o.state === 'busy' ? 'aria-busy="true"' : ''} ${o.state === 'lit' ? 'data-hot' : ''}>${o.label}</button>`,
+    snippet: o => `<button class="me-btn${o.variant !== 'default' ? ' me-btn--' + o.variant : ''}"${o.state !== 'default' ? ' ' + (o.state === 'disabled' ? 'disabled' : o.state === 'busy' ? 'aria-busy="true"' : 'data-hot') : ''}>${o.label}</button>`,
+  },
+  badge: {
+    label: 'Badge', icon: 'i-tag', desc: 'Status pills — me-badge + data-signal',
+    opts: { signal: ['', 'ok', 'warn', 'err', 'info'], variant: ['default', 'fill'], state: ['default', 'dot'] },
+    html: o => `<span class="me-badge${o.variant === 'fill' ? ' me-badge--fill' : ''}"${o.signal ? ` data-signal="${o.signal}"` : ''}>${o.state === 'dot' ? '● ' : ''}${o.label}</span>`,
+    snippet: o => `<span class="me-badge${o.variant === 'fill' ? ' me-badge--fill' : ''}"${o.signal ? ` data-signal="${o.signal}"` : ''}>${o.label}</span>`,
+  },
+  alert: {
+    label: 'Alert', icon: 'i-warning', desc: 'Signal callouts — me-alert',
+    opts: { signal: ['info', 'ok', 'warn', 'err'], variant: ['title', 'plain'], state: ['default', 'glyph'] },
+    html: o => `<div class="me-alert" data-signal="${o.signal}" role="alert" style="max-width:520px">${o.state === 'glyph' ? '<span class="me-glyph">!</span>' : ''}<div>${o.variant === 'title' ? `<div class="me-alert-title">${o.label}</div>` : ''}<div>${o.desc2 || 'Something needs your attention.'}</div></div></div>`,
+    snippet: o => `<div class="me-alert" data-signal="${o.signal}" role="alert">\n  <span class="me-glyph">!</span>\n  <div><div class="me-alert-title">${o.label}</div>Message</div>\n</div>`,
+  },
+  field: {
+    label: 'Field', icon: 'i-edit', desc: 'Labelled input — me-field + me-anchor',
+    opts: { signal: ['', 'err'], variant: ['text', 'email', 'password', 'number'], state: ['default', 'disabled', 'invalid'] },
+    html: o => `<div class="me-field" style="width:340px" ${o.state === 'invalid' || o.signal === 'err' ? 'data-signal="err"' : ''}><label class="me-label" for="wb-f">${o.label}</label><div class="me-anchor"><input id="wb-f" type="${o.variant}" ${o.state === 'disabled' ? 'disabled' : ''} placeholder="you@example.com"></div><span class="me-hint">We never share this.</span><span class="me-error-msg">${o.state === 'invalid' || o.signal === 'err' ? 'This field is required.' : ''}</span></div>`,
+    snippet: o => `<div class="me-field">\n  <label class="me-label" for="f">${o.label}</label>\n  <div class="me-anchor"><input id="f" type="${o.variant === 'default' ? 'text' : o.variant}"></div>\n  <span class="me-hint">Hint</span>\n  <span class="me-error-msg"></span>\n</div>`,
+  },
+  stat: {
+    label: 'Stat', icon: 'i-signal-bars', desc: 'Dashboard metric — me-stat + me-spark',
+    opts: { signal: ['', 'ok', 'warn', 'err', 'info'], variant: ['plain', 'spark'], state: ['default', 'delta-up', 'delta-down'] },
+    html: o => `<div class="me-stat" style="min-width:220px"${o.signal ? ` data-signal="${o.signal}"` : ''}><span class="me-label">${o.label}</span><span class="me-stat-value${o.signal ? ' me-sig' : ''}">1,284</span><span class="me-delta${o.state === 'delta-down' ? ' me-dim' : ''}">${o.state === 'delta-down' ? '▼ 4% vs last week' : '▲ 12% vs last week'}</span>${o.variant === 'spark' ? '<span class="me-spark" role="img" aria-label="trend"></span>' : ''}</div>`,
+    snippet: o => `<div class="me-stat"${o.signal ? ` data-signal="${o.signal}"` : ''}>\n  <span class="me-label">${o.label}</span>\n  <span class="me-stat-value">1,284</span>\n  <span class="me-delta">▲ 12% vs last week</span>\n</div>`,
+    after: s => { if (s.querySelector('.me-spark')) ME.chart(s.querySelector('.me-spark'), [3,5,4,7,6,9,8,11,10,13], { spark: true }); },
+  },
+  chart: {
+    label: 'Chart', icon: 'i-chart-line', desc: 'me-chart element — values + labels attrs',
+    opts: { signal: ['', 'info', 'ok'], variant: ['line', 'area', 'spark'], state: ['axis', 'table', 'plain'] },
+    html: o => { const spark = o.variant === 'spark'; const attrs = [`values="[12,18,15,22,19,28,24,31,27,35]"`, `labels='["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10"]'`];
+      if (o.signal) attrs.push(`data-signal="${o.signal}"`); if (spark) attrs.push('spark');
+      if (!spark && o.state !== 'plain') { attrs.push('axis'); if (o.state === 'table') attrs.push('table'); }
+      attrs.push(`label="${o.label}"`);
+      return `<me-chart ${attrs.join(' ')} style="width:100%;max-width:560px;display:block"></me-chart>`; },
+    snippet: o => `<me-chart values="[12,18,15,22,19,28]" labels='["A","B","C","D","E","F"]' axis table label="${o.label}"></me-chart>`,
+  },
+  table: {
+    label: 'Data table', icon: 'i-list', desc: 'me-data-table — sortable + filterable',
+    opts: { signal: ['', 'ok'], variant: ['sortable', 'sortable+filter'], state: ['3 rows', '6 rows'] },
+    html: o => { const n = o.state === '6 rows' ? 6 : 3; const rows = Array.from({ length: n }, (_, i) => `<tr><td>Item ${i + 1}</td><td>${['Ada', 'Riley', 'Jonas', 'Lena', 'Seyi', 'Mara'][i]}</td><td class="num">${(i + 1) * 7}</td></tr>`).join('');
+      return `<me-data-table label="${o.label}" ${o.variant.includes('sortable') ? 'sortable' : ''} ${o.variant.includes('filter') ? 'filterable' : ''}><table class="me-table"><thead><tr><th scope="col" data-sort="str">Item</th><th scope="col" data-sort="str">Owner</th><th class="num" scope="col" data-sort="num">Count</th></tr></thead><tbody>${rows}</tbody></table></me-data-table>`; },
+    snippet: o => `<me-data-table label="${o.label}" sortable filterable>\n  <table class="me-table"><thead><tr>\n    <th scope="col" data-sort="str">Name</th>\n    <th class="num" scope="col" data-sort="num">Count</th>\n  </tr></thead><tbody>…rows…</tbody></table>\n</me-data-table>`,
+  },
+  switch: {
+    label: 'Switch', icon: 'i-check', desc: 'me-switch — role=switch, name for forms',
+    opts: { signal: ['', 'ok'], variant: ['default', 'with-name'], state: ['on', 'off', 'disabled'] },
+    html: o => `<me-switch name="${o.variant === 'with-name' ? 'notify' : ''}" label="${o.label}" ${o.state === 'on' ? 'checked' : ''} ${o.state === 'disabled' ? 'disabled' : ''}></me-switch>`,
+    snippet: o => `<me-switch name="notify" label="${o.label}" checked></me-switch>`,
+  },
+  combobox: {
+    label: 'Combobox', icon: 'i-chevron-down', desc: 'me-combobox — single, multi, custom',
+    opts: { signal: ['', 'ok'], variant: ['single', 'multi', 'custom'], state: ['default', 'empty'] },
+    html: o => `<me-combobox label="${o.label}" options='["Alpha","Beta","Gamma","Delta"]' ${o.variant === 'multi' ? 'multi' : ''} ${o.variant === 'custom' ? 'custom' : ''} ${o.state === 'empty' ? '' : 'value="Beta"'}></me-combobox>`,
+    snippet: o => `<me-combobox name="pick" label="${o.label}" options='["A","B","C"]' value="A"></me-combobox>`,
+  },
+  dialog: {
+    label: 'Dialog', icon: 'i-components', desc: 'me-dialog — modal, focus-trapped',
+    opts: { signal: ['', 'err'], variant: ['plain', 'lit', 'split'], state: ['closed', 'open'] },
+    html: o => `<button class="me-btn" id="wb-open">Open ${o.label.toLowerCase()}</button>`,
+    snippet: o => `<me-dialog label="${o.label}"${o.variant !== 'plain' ? ' lit="t r l"' : ''}${o.signal ? ` signal="${o.signal}"` : ''}>\n  <!-- body -->\n  <span slot="footer"><button data-c="r">Cancel</button><button data-c="l">OK</button></span>\n</me-dialog>\n<\/script>…showModal() / close()…<\/script>`,
+    mount: (stage, o) => { const d = document.createElement('me-dialog'); d.id = 'wb-dlg'; d.setAttribute('label', o.label); if (o.variant !== 'plain') d.setAttribute('lit', 't r l'); if (o.signal) d.setAttribute('signal', o.signal);
+      d.innerHTML = `<p style="margin:0;color:var(--color-text-muted)">Dialog body goes here.</p><span slot="footer"><button type="button" class="me-btn" data-c="r">Cancel</button><button type="button" class="me-btn me-btn--primary" data-c="l">OK</button></span>`;
+      stage.append(d); const b = stage.querySelector('#wb-open'); b.onclick = () => d.showModal(); if (o.state === 'open') setTimeout(() => d.showModal(), 50); },
+  },
+  drawer: {
+    label: 'Drawer', icon: 'i-panel-left', desc: 'me-drawer — edge-docked, non-modal',
+    opts: { signal: ['', 'info'], variant: ['end', 'start'], state: ['closed', 'open'] },
+    html: o => `<button class="me-btn" id="wb-open2">Open ${o.label.toLowerCase()}</button>`,
+    snippet: o => `<me-drawer label="${o.label}" side="${o.variant === 'start' ? 'start' : 'end'}">\n  <!-- filters -->\n</me-drawer>`,
+    mount: (stage, o) => { const d = document.createElement('me-drawer'); d.id = 'wb-drw'; d.setAttribute('label', o.label); d.setAttribute('side', o.variant === 'start' ? 'start' : 'end'); if (o.signal) d.setAttribute('signal', o.signal);
+      d.innerHTML = '<div class="me-stack" style="gap:12px"><me-switch label="Option A" checked></me-switch><me-switch label="Option B"></me-switch></div>';
+      stage.append(d); const b = stage.querySelector('#wb-open2'); b.onclick = () => d.show(); if (o.state === 'open') setTimeout(() => d.show(), 50); },
+  },
+  toast: {
+    label: 'Toast', icon: 'i-bell', desc: 'ME.toast — notch notification',
+    opts: { signal: ['info', 'ok', 'warn', 'err'], variant: ['plain', 'action'], state: ['fire'] },
+    html: () => `<button class="me-btn me-btn--primary" id="wb-toast-btn">Fire toast</button>`,
+    snippet: o => `ME.toast('${o.label}', { signal: '${o.signal}'${o.variant === 'action' ? ", action: { label: 'Undo', run: () => {} }" : ''} });`,
+    mount: (stage, o) => { stage.querySelector('#wb-toast-btn').onclick = () => ME.toast(o.label, { signal: o.signal, action: o.variant === 'action' ? { label: 'Undo', run: () => ME.toast('Undone.', { ms: 1200 }) } : undefined }); },
+  },
+  tabs: {
+    label: 'Tabs', icon: 'i-layers', desc: 'me-tabs — roving tabindex',
+    opts: { signal: ['', 'info'], variant: ['underline', 'segmented'], state: ['3 tabs', '4 tabs'] },
+    html: o => `<div class="me-tabs" role="tablist" style="max-width:480px"><button role="tab" aria-selected="true">${o.label}</button><button role="tab" aria-selected="false">Second</button><button role="tab" aria-selected="false">Third</button></div>`,
+    snippet: o => `<div class="me-tabs" role="tablist">\n  <button role="tab" aria-selected="true">${o.label}</button>\n  <button role="tab" aria-selected="false">…</button>\n</div>`,
+    mount: (stage, o) => { const t = stage.querySelector('.me-tabs'); if (t && ME.tabsOverflow) ME.tabsOverflow(t); },
+  },
+  steps: {
+    label: 'Steps', icon: 'i-flag', desc: 'Wizard progress — me-steps',
+    opts: { signal: ['', 'ok'], variant: ['3 steps', '4 steps'], state: ['current-2', 'all-done'] },
+    html: o => `<ol class="me-steps" style="max-width:480px">${Array.from({ length: o.variant === '4 steps' ? 4 : 3 }, (_, i) => `<li class="${o.state === 'all-done' || i < 1 ? 'is-done' : i === 1 ? 'is-current' : ''}">${['Plan', 'Build', 'Review', 'Ship'][i]}</li>`).join('')}</ol>`,
+    snippet: o => `<ol class="me-steps">\n  <li class="is-done">Plan</li>\n  <li class="is-current">Build</li>\n  <li>Review</li>\n</ol>`,
+  },
+  skeleton: {
+    label: 'Skeleton', icon: 'i-clock', desc: 'Loading placeholders — me-skeleton',
+    opts: { signal: ['', 'ok'], variant: ['lines', 'card'], state: ['default', 'pulse'] },
+    html: o => o.variant === 'card'
+      ? `<div class="me-panel" style="width:300px;padding:20px"><div class="me-skeleton" style="height:14px;width:40%;margin-bottom:12px"></div><div class="me-skeleton" style="height:14px;margin-bottom:8px"></div><div class="me-skeleton" style="height:14px;width:70%"></div></div>`
+      : `<div style="width:340px"><div class="me-skeleton" style="height:14px;margin-bottom:10px"></div><div class="me-skeleton" style="height:14px;width:80%;margin-bottom:10px"></div><div class="me-skeleton" style="height:14px;width:55%"></div></div>`,
+    snippet: o => `<div class="me-skeleton" style="height:14px"></div>`,
+  },
+  meter: {
+    label: 'Meter', icon: 'i-battery', desc: 'Progress bar — me-meter',
+    opts: { signal: ['', 'warn', 'err', 'ok'], variant: ['50%', '82%', '100%'], state: ['default', 'label'] },
+    html: o => `<div style="width:340px">${o.state === 'label' ? '<div class="me-row" style="justify-content:space-between;margin-bottom:6px"><span class="me-dim">Storage</span><span class="me-dim">' + o.variant + '</span></div>' : ''}<div class="me-meter" role="meter" aria-valuenow="${parseInt(o.variant)}" aria-valuemin="0" aria-valuemax="100" aria-label="${o.label}"${o.signal ? ` data-signal="${o.signal}"` : ''}><i style="width:${o.variant}"></i></div></div>`,
+    snippet: o => `<div class="me-meter" role="meter" aria-valuenow="82" aria-valuemin="0" aria-valuemax="100" aria-label="Storage"><i style="width:82%"></i></div>`,
+  },
+  segmented: {
+    label: 'Segmented', icon: 'i-grid', desc: 'me-segmented — single-choice group',
+    opts: { signal: ['', 'info'], variant: ['2 options', '3 options'], state: ['default', 'pressed-2'] },
+    html: o => `<div class="me-segmented" role="group" aria-label="${o.label}"><button aria-pressed="${o.state === 'pressed-2' ? 'false' : 'true'}">${o.variant === '3 options' ? 'Grid' : 'List'}</button><button aria-pressed="${o.state === 'pressed-2' ? 'true' : 'false'}">${o.variant === '3 options' ? 'List' : 'Cards'}</button>${o.variant === '3 options' ? '<button aria-pressed="false">Kanban</button>' : ''}</div>`,
+    snippet: o => `<div class="me-segmented" role="group" aria-label="View">\n  <button aria-pressed="true">Grid</button>\n  <button aria-pressed="false">List</button>\n</div>`,
+  },
+  accordion: {
+    label: 'Accordion', icon: 'i-chevron-down', desc: 'me-accordion — collapsible sections',
+    opts: { signal: ['', 'info'], variant: ['single', 'multi'], state: ['closed', 'open'] },
+    html: o => `<div class="me-accordion me-panel" style="width:420px"><details ${o.state === 'open' ? 'open' : ''}><summary>${o.label}</summary><p style="margin:8px 0 0;color:var(--color-text-muted);font-size:13.5px">Accordion body copy goes here.</p></details><details><summary>Second section</summary><p style="margin:8px 0 0;color:var(--color-text-muted);font-size:13.5px">More detail.</p></details></div>`,
+    snippet: o => `<div class="me-accordion me-panel">\n  <details open><summary>${o.label}</summary>…</details>\n</div>`,
+  },
+};
+
+const SIGNALS = ['', 'ok', 'warn', 'err', 'info'];
+const stage = document.getElementById('wb-stage'), optsEl = document.getElementById('wb-opts');
+const list = document.getElementById('wb-list');
+let current = 'button', sel = {};
+
+const DEF = { signal: '', variant: 0, state: 0, label: '' };
+const defaults = k => ({ ...DEF, ...(C[k].defaults || {}) });
+
+function optName(k, key) { return { signal: 'Signal', variant: 'Variant', state: 'State' }[key]; }
+function optVal(o, key, idx) { const v = o[key]; return Array.isArray(v) ? v[idx] : v; }
+
+function renderList() {
+  for (const [k, c] of Object.entries(C)) {
+    const b = document.createElement('button');
+    b.className = 'wb-item'; b.dataset.k = k;
+    b.innerHTML = `<svg class="me-ico" aria-hidden="true"><use href="#${c.icon}"/></svg><span>${c.label}</span>`;
+    b.addEventListener('click', () => { current = k; sel = defaults(k); render(); });
+    list.append(b);
+  }
+}
+function renderOpts() {
+  const c = C[current], o = sel;
+  optsEl.innerHTML = '';
+  for (const [key, spec] of Object.entries(c.opts)) {
+    const wrap = document.createElement('span'); wrap.className = 'me-row'; wrap.style.gap = '8px';
+    wrap.innerHTML = `<span class="me-label">${optName(current, key)}</span>`;
+    const seg = document.createElement('div'); seg.className = 'me-segmented'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', optName(current, key));
+    const vals = Array.isArray(spec) ? spec : spec.split('|');
+    // state is index-based across the union of signal/variant/state axes; keep it simple: each axis has its own list
+    vals.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v || 'None'; b.setAttribute('aria-pressed', String((o[key] ?? 0) === i || o[key] === v)); b.onclick = () => { o[key] = Array.isArray(spec) ? i : v; if (Array.isArray(spec)) o[key] = i; render(); }; seg.append(b); });
+    wrap.append(seg); optsEl.append(wrap);
+  }
+  // label input
+  const wrap = document.createElement('span'); wrap.className = 'me-row'; wrap.style.gap = '8px';
+  wrap.innerHTML = `<span class="me-label">Label</span>`;
+  const inp = document.createElement('input'); inp.value = o.label || c.label; inp.style.width = '160px'; inp.setAttribute('aria-label', 'Label text');
+  inp.addEventListener('input', () => { o.label = inp.value; renderStage(); renderSnippet(); });
+  wrap.append(inp); optsEl.append(wrap);
+}
+function resolved() {
+  const c = C[current], o = { ...sel };
+  for (const [key, spec] of Object.entries(c.opts)) {
+    const cur = o[key];
+    if (Array.isArray(spec)) o[key] = spec[cur ?? 0]; else o[key] = cur ?? spec.split('|')[0];
+  }
+  if (o.signal === '') delete o.signal;
+  o.label = o.label || C[current].label;
+  o.desc2 = C[current].desc;
+  return o;
+}
+function renderStage() {
+  stage.innerHTML = '';
+  const o = resolved();
+  stage.insertAdjacentHTML('afterbegin', C[current].html(o));
+  if (C[current].mount) C[current].mount(stage, o);
+  if (C[current].after) C[current].after(stage);
+  // re-bind dynamic bits for buttons etc. handled by mount(); plain html needs nothing
+}
+function renderSnippet() {
+  document.getElementById('wb-snippet').textContent = C[current].snippet(resolved());
+}
+function render() {
+  const c = C[current];
+  document.getElementById('wb-title').textContent = c.label;
+  document.getElementById('wb-desc').textContent = c.desc;
+  list.querySelectorAll('.wb-item').forEach(b => b.toggleAttribute('aria-current', b.dataset.k === current));
+  // close any open overlay from the previous component
+  document.querySelectorAll('me-dialog[open] me-dialog, me-dialog dialog[open]').forEach(d => d.close?.());
+  document.querySelectorAll('me-drawer dialog[open]').forEach(d => d.closest('me-drawer')?.close?.());
+  renderOpts(); renderStage(); renderSnippet();
+}
+document.getElementById('wb-copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(document.getElementById('wb-snippet').textContent);
+  ME.toast('Snippet copied.', { signal: 'ok', ms: 1400 });
+});
+document.getElementById('seg-theme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#seg-theme button').forEach(x => x.setAttribute('aria-pressed', x === b)); ME.theme.set(b.dataset.v); });
+document.getElementById('seg-density').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#seg-density button').forEach(x => x.setAttribute('aria-pressed', x === b)); b.dataset.v ? document.documentElement.dataset.density = b.dataset.v : delete document.documentElement.dataset.density; });
+document.getElementById('seg-theme').querySelector(`[data-v="${ME.theme.get()}"]`)?.setAttribute('aria-pressed', 'true');
+
+renderList(); render();
+</script>
+</body>
+</html>

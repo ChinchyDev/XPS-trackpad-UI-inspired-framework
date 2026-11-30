@@ -232,3 +232,7 @@ The complete list (16 rules with reasons) and a pre-flight checklist are in `DES
 | Fonts look different | This package bundles no fonts — add self-hosted `@font-face` rules or the Google Fonts links (see "Fonts and privacy") |
 | A popover (calendar, suggestions) looks wrong | Use `ME.datepicker` / `ME.combobox` (or the `<me-*>` elements) rather than hand-rolling: they mount in the browser's top layer and inside open dialogs automatically |
 | Right-to-left looks wrong | Use logical CSS in your own styles (`margin-inline-start`, `text-align: start`), never `left` / `right` |
+
+### Editor snippets
+
+`editors/vscode/edgelit.code-snippets` ships VS Code snippets for the common patterns (`me-btn`, `me-field`, `me-alert`, `me-stat`, `me-table`, `me-chart`, `me-dialog`, `me-drawer`, `me-combo`, `me-toast`, `me-validate`, `me-scripts`). To install: copy the file into your VS Code `snippets` folder (`Ctrl+Shift+P` → *Preferences: Configure User Snippets* → *New Global Snippets file* named `edgelit.code-snippets*, or drop it in `.vscode/` for a single project). Type `me-` to see them.

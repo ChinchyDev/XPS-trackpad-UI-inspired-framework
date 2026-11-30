@@ -1,0 +1,123 @@
+{
+  "EdgeLit button": {
+    "prefix": "me-btn",
+    "body": [
+      "<button class=\"me-btn${1: me-btn--primary}\" type=\"button\">${2:Label}</button>"
+    ],
+    "description": "EdgeLit button (me-btn, --primary/--ghost/--danger)"
+  },
+  "EdgeLit field": {
+    "prefix": "me-field",
+    "body": [
+      "<div class=\"me-field\">",
+      "  <label class=\"me-label\" for=\"${1:id}\">${2:Label}</label>",
+      "  <div class=\"me-anchor\"><input id=\"${1}\" name=\"${3:name}\"></div>",
+      "  <span class=\"me-hint\">${4:Hint text}</span>",
+      "  <span class=\"me-error-msg\"></span>",
+      "</div>"
+    ],
+    "description": "EdgeLit labelled field with hint + error slot"
+  },
+  "EdgeLit alert": {
+    "prefix": "me-alert",
+    "body": [
+      "<div class=\"me-alert\" data-signal=\"${1|ok,warn,err,info|}\" role=\"${2|alert,status|}\">",
+      "  <span class=\"me-glyph\">${3:!}</span>",
+      "  <div><div class=\"me-alert-title\">${4:Title}</div>${5:Message}</div>",
+      "</div>"
+    ],
+    "description": "EdgeLit signal alert"
+  },
+  "EdgeLit stat": {
+    "prefix": "me-stat",
+    "body": [
+      "<div class=\"me-stat\"${1: data-signal=\"ok\"}",
+      "  <span class=\"me-label\">${2:Label}</span>",
+      "  <span class=\"me-stat-value\">${3:0}</span>",
+      "  <span class=\"me-delta\">${4:+0% vs last week}</span>",
+      "</div>"
+    ],
+    "description": "EdgeLit dashboard stat card"
+  },
+  "EdgeLit data table": {
+    "prefix": "me-table",
+    "body": [
+      "<me-data-table label=\"${1:Rows}\" sortable filterable>",
+      "  <table class=\"me-table\"><thead><tr>",
+      "    <th scope=\"col\" data-sort=\"str\">${2:Name}</th>",
+      "    <th scope=\"col\" data-sort=\"str\">${3:Owner}</th>",
+      "    <th class=\"num\" scope=\"col\" data-sort=\"num\">${4:Count}</th>",
+      "  </tr></thead><tbody>",
+      "    <tr><td>${5:Item}</td><td>${6:Owner}</td><td class=\"num\">${7:0}</td></tr>",
+      "  </tbody></table>",
+      "</me-data-table>"
+    ],
+    "description": "Sortable + filterable EdgeLit table"
+  },
+  "EdgeLit chart": {
+    "prefix": "me-chart",
+    "body": [
+      "<me-chart values=\"[${1:1,2,3}]\" labels='[\"${2:A}\",\"${3:B}\",\"${4:C}\"]' unit=\"${5: units}\" axis table label=\"${6:Chart title}\"></me-chart>"
+    ],
+    "description": "EdgeLit chart element"
+  },
+  "EdgeLit dialog": {
+    "prefix": "me-dialog",
+    "body": [
+      "<me-dialog id=\"${1:dlg}\" label=\"${2:Title}\" lit=\"t\">",
+      "  ${3:<!-- fields -->}",
+      "  <span slot=\"footer\">",
+      "    <button type=\"button\" class=\"me-btn\" data-c=\"r\">Cancel</button>",
+      "    <button type=\"button\" class=\"me-btn me-btn--primary\" data-c=\"l\">${4:Save}</button>",
+      "  </span>",
+      "</me-dialog>"
+    ],
+    "description": "EdgeLit modal dialog (showModal()/close())"
+  },
+  "EdgeLit drawer": {
+    "prefix": "me-drawer",
+    "body": [
+      "<me-drawer id=\"${1:drw}\" label=\"${2:Filters}\" side=\"${3|end,start|}\">",
+      "  ${4:<!-- filter controls -->}",
+      "</me-drawer>"
+    ],
+    "description": "EdgeLit edge-docked drawer (show()/close())"
+  },
+  "EdgeLit combobox": {
+    "prefix": "me-combo",
+    "body": [
+      "<me-combobox name=\"${1:name}\" label=\"${2:Label}\" options='[\"${3:a}\",\"${4:b}\"]' value=\"${5:a}\"></me-combobox>"
+    ],
+    "description": "EdgeLit combobox (multi + custom attrs supported)"
+  },
+  "EdgeLit toast": {
+    "prefix": "me-toast",
+    "body": [
+      "ME.toast('${1:Message}', { signal: '${2|ok,warn,err,info|}'${3:, action: { label: 'Undo', run: () => {} }} });"
+    ],
+    "description": "EdgeLit notch toast"
+  },
+  "EdgeLit validate": {
+    "prefix": "me-validate",
+    "body": [
+      "const v = ME.validate.form(form, {",
+      "  ${1:name}: { required: true, min: ${2:3}, message: '${3:Too short}' },",
+      "});",
+      "form.addEventListener('submit', e => {",
+      "  e.preventDefault();",
+      "  if (v.check()) ${4:save()};",
+      "});"
+    ],
+    "description": "EdgeLit form validation"
+  },
+  "EdgeLit script tags": {
+    "prefix": "me-scripts",
+    "body": [
+      "<script src=\"edgelit-icons.js\"></script>",
+      "<!-- page -->",
+      "<script src=\"edgelit.js\"></script>",
+      "<script src=\"edgelit-elements.js\"></script>"
+    ],
+    "description": "EdgeLit script include order (icons first in body)"
+  }
+}
