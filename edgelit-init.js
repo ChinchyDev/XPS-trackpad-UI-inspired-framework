@@ -343,9 +343,10 @@ async function questionnaire(rl, base, opts) {
   await pick('stack', 'Stack', STACKS, a.stack);
   const tdef = await prompt(rl, 'Theme default', THEMES, a.theme.default);
   a.theme.default = tdef;
-  const tchoices = tdef === 'system' ? ['dark', 'light'] : [...new Set(['dark', 'light', ...(PRESET_THEMES.includes(tdef) ? [tdef] : [])])];
-  a.theme.choices = tchoices;
-  console.log(`  theme choices: ${tchoices.join(', ')}`);
+  // keep any preset ids the existing config already allowed, plus the auto pair
+  const kept = (a.theme.choices || []).filter(c => PRESET_THEMES.includes(c) && c !== tdef);
+  a.theme.choices = tdef === 'system' ? ['dark', 'light'] : [...new Set(['dark', 'light', ...(PRESET_THEMES.includes(tdef) ? [tdef] : []), ...kept])];
+  console.log(`  theme choices: ${a.theme.choices.join(', ')}`);
   await pick('density', 'Density', DENSITIES, a.density);
   await pick('direction', 'Direction', DIRECTIONS, a.direction);
   await pick('motion', 'Motion', MOTIONS, a.motion);
@@ -388,8 +389,8 @@ function answersFromFlags(args, base) {
   set('motion', args.motion); set('fonts', args.fonts);
   if (args.theme !== undefined) {
     a.theme = { ...(a.theme || {}), default: args.theme };
-    if (a.theme.default === 'system') a.theme.choices = ['dark', 'light'];
-    else a.theme.choices = [...new Set(['dark', 'light', ...(PRESET_THEMES.includes(a.theme.default) ? [a.theme.default] : [])])];
+    const kept = (a.theme.choices || []).filter(c => PRESET_THEMES.includes(c) && c !== a.theme.default);
+    a.theme.choices = a.theme.default === 'system' ? ['dark', 'light'] : [...new Set(['dark', 'light', ...(PRESET_THEMES.includes(a.theme.default) ? [a.theme.default] : []), ...kept])];
   }
   if (args.icons !== undefined) a.icons = args.icons ? String(args.icons).split(',').map(s => s.trim()).filter(Boolean) : [];
   if (args.accent !== undefined) {
@@ -593,14 +594,15 @@ async function runDoctor(args) {
   } else if (cfg?.accent && (cfg.accent.seed || cfg.accent.custom)) check(true, 'accent', 'skipped (no dist/tokens.json to check against)');
   else check(true, 'accent', cfg?.accent?.preset ? `preset "${cfg.accent.preset}" — gated at build time (dist/accents.css)` : 'no custom accent — stock tokens are gate-checked at build time');
 
-  // --fix: only safe repair = regenerate edgelit.config.css from config
-  if (args.fix && cfg) {
+  // --fix: only safe repair = regenerate edgelit.config.css from config (never on an invalid config)
+  let fixed = false;
+  if (args.fix && cfg && !cfgErrs.length) {
     const surfaces = loadSurfaces(cwd);
     const resolved = resolveAccent(cfg, surfaces);
     if (!resolved.error) {
       const css = renderConfigCss(cfg, resolved);
-      if (css) { writeAtomic(cssPath, css); console.log('  fixed: regenerated edgelit.config.css'); }
-      else if (fs.existsSync(cssPath)) { fs.rmSync(cssPath); console.log('  fixed: removed stale edgelit.config.css'); }
+      if (css) { writeAtomic(cssPath, css); console.log('  fixed: regenerated edgelit.config.css'); fixed = true; }
+      else if (fs.existsSync(cssPath)) { fs.rmSync(cssPath); console.log('  fixed: removed stale edgelit.config.css'); fixed = true; }
     }
   }
 
@@ -609,7 +611,7 @@ async function runDoctor(args) {
     if (r.ok) console.log(`  ✓ ${r.name} — ${r.detail}`);
     else { fails++; console.log(`  ✗ ${r.name} — ${r.detail}${r.fix ? `\n      fix: ${r.fix}` : ''}`); }
   }
-  console.log(fails ? `\nedgelit doctor: ${fails} check(s) failed` : '\nedgelit doctor: all checks passed');
+  console.log(fails ? `\nedgelit doctor: ${fails} check(s) failed${fixed ? ' (fixes applied — re-run doctor to confirm)' : ''}` : '\nedgelit doctor: all checks passed');
   process.exitCode = fails ? 1 : 0;
 }
 // Fallback guess set for extended-only glyphs when sprite files aren't reachable (kit/zip layouts vary).
