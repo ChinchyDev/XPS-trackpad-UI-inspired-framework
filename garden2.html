@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-edgelit-themes="dark light midnight paper contrast">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdgeLit — Garden 2.0 presets</title>
+<link rel="stylesheet" href="edgelit.css">
+<style>
+  /* Page layout only — every control, state and light effect comes from edgelit.css. */
+  body { margin: 0; min-height: 100vh; }
+  .g2-bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; padding: 10px 20px;
+    background: var(--color-surface); border-bottom: 1px solid var(--stroke-divider); }
+  .g2-bar .me-segmented { flex: none; }
+  .g2-bar .g2-grp { display: flex; align-items: center; gap: 8px; }
+  .g2-bar .g2-lbl { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-dim); }
+  .g2-wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 80px; display: flex; flex-direction: column; gap: 28px; }
+  .g2-sec { display: flex; flex-direction: column; gap: 12px; }
+  .g2-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .g2-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .g2-note { font-size: 12px; color: var(--color-text-dim); margin: 0; }
+  .g2-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--stroke-divider); border: 1px solid var(--stroke-divider); }
+  .g2-kv > div { background: var(--color-panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .g2-kv b { font-weight: 600; }
+</style>
+</head>
+<body class="me">
+<script src="edgelit-icons.js"></script>
+<script src="edgelit-icons-extended.js"></script>
+
+<header class="g2-bar">
+  <strong class="me-title" style="font-size:14px">Garden 2.0</strong>
+  <div class="g2-grp"><span class="g2-lbl">Theme</span>
+    <div class="me-segmented" id="seg-theme" role="group" aria-label="Theme"></div></div>
+  <div class="g2-grp"><span class="g2-lbl">Accent</span>
+    <div class="me-segmented" id="seg-accent" role="group" aria-label="Accent"></div></div>
+  <div class="g2-grp"><span class="g2-lbl">Density</span>
+    <div class="me-segmented" id="seg-density" role="group" aria-label="Density"></div></div>
+  <div class="g2-grp"><span class="g2-lbl">Motion</span>
+    <div class="me-segmented" id="seg-motion" role="group" aria-label="Motion"></div></div>
+</header>
+
+<main class="g2-wrap">
+
+  <section class="g2-sec">
+    <h2 class="me-title" style="font-size:18px">Buttons <span class="me-dim" style="font-size:12px">— watch the lit edge; try Motion → Calm</span></h2>
+    <div class="me-panel g2-row">
+      <button class="me-btn">Default</button>
+      <button class="me-btn me-btn--primary">Primary</button>
+      <button class="me-btn me-btn--ghost">Ghost</button>
+      <button class="me-btn me-btn--danger">Danger</button>
+      <button class="me-btn" id="btn-busy">Save changes</button>
+      <button class="me-btn me-btn--ghost me-btn--icon" id="btn-toast" aria-label="Toast"><svg class="me-ico" aria-hidden="true"><use href="#i-bell"/></svg></button>
+      <button class="me-btn me-btn--ghost" id="btn-dialog">Dialog</button>
+      <button class="me-btn me-btn--ghost" id="btn-drawer">Drawer</button>
+    </div>
+    <div class="me-pair" role="group" aria-label="Confirm">
+      <button class="me-btn me-btn--danger">Discard</button>
+      <button class="me-btn" data-hot>Keep editing</button>
+    </div>
+    <p class="g2-note">Accent presets recolour every lit edge on this page — switch Accent to Violet / Magenta / Lime / Moss and watch buttons, links, the meter and the chart follow. Theme presets swap the whole surface stack.</p>
+  </section>
+
+  <section class="g2-sec">
+    <h2 class="me-title" style="font-size:18px">Fields <span class="me-dim" style="font-size:12px">— ME.validate, live</span></h2>
+    <div class="me-panel me-grid" style="--cell-min:260px">
+      <div class="me-field" id="f-name">
+        <label class="me-label" for="v-name">Bed name</label>
+        <div class="me-anchor"><input id="v-name" name="name" placeholder="e.g. North 2"></div>
+        <span class="me-hint">Required — try leaving it empty and pressing Check.</span>
+        <span class="me-error-msg"></span>
+      </div>
+      <div class="me-field" id="f-mail">
+        <label class="me-label" for="v-mail">Email</label>
+        <div class="me-anchor"><input id="v-mail" name="mail" type="email" placeholder="you@plot.io"></div>
+        <span class="me-hint">Must look like an email address.</span>
+        <span class="me-error-msg"></span>
+      </div>
+      <div class="me-field" id="f-qty">
+        <label class="me-label" for="v-qty">Irrigation (L)</label>
+        <div class="me-anchor"><input id="v-qty" name="qty" type="number" min="1" max="500" value="40"></div>
+        <span class="me-hint">Between 1 and 500.</span>
+        <span class="me-error-msg"></span>
+      </div>
+      <div class="me-field">
+        <span class="me-label">Pickers</span>
+        <div class="me-row" style="gap:12px;flex-wrap:wrap">
+          <me-switch label="Auto-irrigate" name="auto" checked></me-switch>
+          <me-date label="Next watering" name="water" value="2026-12-02"></me-date>
+          <me-combobox label="Crop" name="crop" options='["Tomato","Kale","Basil","Pepper"]'></me-combobox>
+        </div>
+      </div>
+    </div>
+    <div class="g2-row">
+      <button class="me-btn me-btn--primary" id="btn-check">Check form</button>
+      <button class="me-btn me-btn--ghost" id="btn-valid-demo">Fill valid values</button>
+    </div>
+  </section>
+
+  <section class="g2-sec">
+    <h2 class="me-title" style="font-size:18px">Status &amp; data</h2>
+    <div class="g2-grid">
+      <div class="me-panel me-stack">
+        <span class="me-label">Alerts</span>
+        <div class="me-alert" data-signal="ok" role="alert"><span class="me-glyph">✓</span><div><div class="me-alert-title">Irrigation complete</div>North beds watered.</div></div>
+        <div class="me-alert" data-signal="warn" role="alert"><span class="me-glyph">!</span><div><div class="me-alert-title">Low moisture</div>Bed 4 at 31%.</div></div>
+        <div class="me-alert" data-signal="err" role="alert"><span class="me-glyph">✕</span><div><div class="me-alert-title">Pump offline</div>Zone 2 unreachable.</div></div>
+        <div class="me-alert" data-signal="info" role="alert"><span class="me-glyph">i</span><div><div class="me-alert-title">Frost watch</div>Cover tender crops tonight.</div></div>
+      </div>
+      <div class="me-panel me-stack">
+        <span class="me-label">Stats, badges, meter</span>
+        <div class="me-stat" data-signal="ok"><span class="me-label">Yield</span><span class="me-stat-value me-sig">1,284 kg</span><span class="me-delta">▲ 8% vs last week</span></div>
+        <div class="g2-row">
+          <span class="me-badge">12</span>
+          <span class="me-badge me-badge--fill" data-signal="ok">Active</span>
+          <span class="me-badge me-badge--fill" data-signal="warn">Due soon</span>
+          <span class="me-tag">raised</span> <kbd class="me-kbd">Ctrl K</kbd>
+        </div>
+        <div class="me-meter" id="g2-meter" style="--v:62%" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" aria-label="Season progress"><i></i></div>
+        <me-chart id="g2-chart" values="[12,18,15,22,19,28,24]" labels='["W1","W2","W3","W4","W5","W6","W7"]' unit=" kg" axis table label="Weekly yield"></me-chart>
+      </div>
+    </div>
+  </section>
+
+  <section class="g2-sec">
+    <h2 class="me-title" style="font-size:18px">Sortable, filterable table <span class="me-dim" style="font-size:12px">— &lt;me-data-table&gt;</span></h2>
+    <me-data-table label="Recent orders" sortable filterable>
+      <div class="me-table-wrap" data-me-scroll>
+        <table class="me-table">
+          <thead><tr><th scope="col" data-sort="str">Order</th><th scope="col" data-sort="str">Customer</th><th class="num" scope="col" data-sort="num">Items</th><th class="num" scope="col" data-sort="num">Total</th><th scope="col" data-sort="str">Status</th><th scope="col" data-sort="date">Date</th></tr></thead>
+          <tbody>
+            <tr><td>SO-1042</td><td>Green Fork Co-op</td><td class="num">14</td><td class="num">$212.40</td><td>Shipped</td><td>2026-11-28</td></tr>
+            <tr><td>SO-1041</td><td>River Market</td><td class="num">6</td><td class="num">$98.10</td><td>Pending</td><td>2026-11-27</td></tr>
+            <tr><td>SO-1040</td><td>Hillside Bistro</td><td class="num">22</td><td class="num">$341.75</td><td>Shipped</td><td>2026-11-26</td></tr>
+            <tr><td>SO-1039</td><td>Corner Deli</td><td class="num">9</td><td class="num">$143.20</td><td>Delivered</td><td>2026-11-25</td></tr>
+            <tr><td>SO-1038</td><td>Green Fork Co-op</td><td class="num">31</td><td class="num">$489.00</td><td>Shipped</td><td>2026-11-24</td></tr>
+            <tr><td>SO-1037</td><td>Night Market</td><td class="num">4</td><td class="num">$61.45</td><td>Cancelled</td><td>2026-11-23</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </me-data-table>
+  </section>
+
+  <section class="g2-sec">
+    <h2 class="me-title" style="font-size:18px">Overlays</h2>
+    <div class="g2-row">
+      <button class="me-btn" id="btn-modal">Open me-dialog</button>
+      <button class="me-btn" id="btn-drawer2">Open me-drawer</button>
+    </div>
+    <me-dialog id="g2-dialog" label="Add a bed" lit="t r l">
+      <div class="me-field">
+        <label class="me-label" for="d-name">Bed name</label>
+        <div class="me-anchor"><input id="d-name"></div>
+        <span class="me-hint">Shown in schedules and reports.</span>
+        <span class="me-error-msg"></span>
+      </div>
+      <span slot="footer"><button class="me-btn" data-c="l">Save</button><button class="me-btn me-btn--ghost" data-c="r">Cancel</button></span>
+    </me-dialog>
+    <me-drawer id="g2-drawer" label="Bed filters" side="end">
+      <div class="me-stack">
+        <span class="me-label">Zone</span>
+        <div class="me-segmented" role="group" aria-label="Zone"><button aria-pressed="true">All</button><button aria-pressed="false">North</button><button aria-pressed="false">South</button></div>
+        <span class="me-label">Crop</span>
+        <label class="me-choice"><input type="checkbox" class="me-check" checked> Tomato</label>
+        <label class="me-choice"><input type="checkbox" class="me-check"> Kale</label>
+        <label class="me-choice"><input type="checkbox" class="me-check"> Basil</label>
+        <div class="me-alert" data-signal="info" role="alert"><span class="me-glyph">i</span><div>Filters apply instantly.</div></div>
+      </div>
+    </me-drawer>
+  </section>
+
+  <section class="g2-sec">
+    <h2 class="me-title" style="font-size:18px">Live token readout</h2>
+    <div class="g2-kv" id="g2-kv">
+      <div><span class="g2-lbl">--color-canvas</span><b id="kv-canvas"></b></div>
+      <div><span class="g2-lbl">--accent</span><b id="kv-accent"></b></div>
+      <div><span class="g2-lbl">--control-h</span><b id="kv-ch"></b></div>
+      <div><span class="g2-lbl">--dur</span><b id="kv-dur"></b></div>
+    </div>
+    <p class="g2-note">Every control above writes a plain attribute — <code>data-theme</code>, <code>data-accent</code>, <code>data-density</code>, <code>data-motion</code> on <code>&lt;html&gt;</code> — and the whole page re-skins from tokens. Choices persist in localStorage.</p>
+  </section>
+
+</main>
+
+<script src="edgelit.js"></script>
+<script src="edgelit-elements.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+/* ---- segmented control builders ---- */
+function seg(el, options, current, apply) {
+  el.innerHTML = '';
+  for (const [v, label] of options) {
+    const b = document.createElement('button');
+    b.textContent = label; b.dataset.v = v; b.setAttribute('aria-pressed', String(v === current));
+    b.addEventListener('click', () => { apply(v); seg(el, options, v, apply); });
+    el.append(b);
+  }
+}
+const root = document.documentElement;
+const store = {
+  get(k, d) { try { return localStorage.getItem('g2-' + k) || d; } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem('g2-' + k, v); } catch (_) {} },
+};
+
+/* restore saved picks first, then build the segs from the live attribute state */
+(function restore() {
+  const t = store.get('theme', null); if (t) ME.theme.set(t, false); else ME.theme.apply();
+  for (const k of ['accent', 'density', 'motion']) { const v = store.get(k, null); if (v && v !== 'default' && v !== 'full') root.setAttribute('data-' + k, v); }
+})();
+const cur = k => root.getAttribute('data-' + k) || (k === 'theme' ? root.dataset.theme : null);
+seg($('#seg-theme'), [['dark','Dark'],['light','Light'],['midnight','Midnight'],['paper','Paper'],['contrast','Contrast']],
+  cur('theme'), v => { ME.theme.set(v); store.set('theme', v); });
+/* accent/density/motion are plain attributes; 'default'/'full' mean "no attribute" */
+const attrSeg = (id, key, options, dflt) => seg($(id), options, cur(key) || dflt, v => {
+  if (v === 'default' || v === 'full') root.removeAttribute('data-' + key); else root.setAttribute('data-' + key, v);
+  store.set(key, v);
+});
+attrSeg('#seg-accent', 'accent', [['default','Default'],['violet','Violet'],['magenta','Magenta'],['lime','Lime'],['moss','Moss']], 'default');
+attrSeg('#seg-density', 'density', [['default','Default'],['compact','Compact'],['roomy','Roomy'],['spacious','Spacious']], 'default');
+attrSeg('#seg-motion', 'motion', [['full','Full'],['calm','Calm']], 'full');
+
+/* ---- live token readout ---- */
+const show = () => {
+  const cs = getComputedStyle(root);
+  $('#kv-canvas').textContent = cs.getPropertyValue('--color-canvas').trim();
+  $('#kv-accent').textContent = cs.getPropertyValue('--accent').trim();
+  $('#kv-ch').textContent = cs.getPropertyValue('--control-h').trim();
+  $('#kv-dur').textContent = cs.getPropertyValue('--dur').trim();
+};
+new MutationObserver(show).observe(root, { attributes: true });
+show();
+
+/* ---- interactions ---- */
+$('#btn-busy').addEventListener('click', function () {
+  this.setAttribute('aria-busy', 'true'); this.textContent = 'Saving…';
+  setTimeout(() => { this.removeAttribute('aria-busy'); this.textContent = 'Save changes'; }, 1600);
+});
+$('#btn-toast').addEventListener('click', () => ME.toast('Schedule exported', { signal: 'ok', action: { label: 'Undo', run() { ME.toast('Export undone', { signal: 'info' }); } } }));
+$('#btn-dialog').addEventListener('click', () => $('#g2-dialog').showModal());
+$('#btn-drawer').addEventListener('click', () => $('#g2-drawer').show());
+$('#btn-modal').addEventListener('click', () => $('#g2-dialog').showModal());
+$('#btn-drawer2').addEventListener('click', () => $('#g2-drawer').show());
+
+/* ME.validate on the three demo fields */
+const vName = ME.validate($('#v-name'), { required: true, message: 'Give the bed a name.' });
+const vMail = ME.validate($('#v-mail'), { required: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'That does not look like an email.' });
+const vQty  = ME.validate($('#v-qty'), { required: true, min: 1, max: 500, message: { min: 'At least 1 litre.', max: 'At most 500 litres.' } });
+$('#btn-check').addEventListener('click', () => {
+  const ok = [vName.check(), vMail.check(), vQty.check()].every(Boolean);
+  ME.toast(ok ? 'Form is valid' : 'Fix the highlighted fields', { signal: ok ? 'ok' : 'err' });
+});
+$('#btn-valid-demo').addEventListener('click', () => {
+  $('#v-name').value = 'North 2'; $('#v-mail').value = 'grower@plot.io'; $('#v-qty').value = '120';
+  [vName, vMail, vQty].forEach(v => v.check());
+  ME.toast('Filled with valid values', { signal: 'info' });
+});
+</script>
+</body>
+</html>

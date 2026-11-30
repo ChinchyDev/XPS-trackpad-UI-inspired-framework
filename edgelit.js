@@ -16,7 +16,7 @@
      ME.toast(msg, opts)              notch notification, one at a time; opts {signal, action, ms}
      ME.table(table, opts)            sortable th[data-sort] + data-filter input on a .me-table
      ME.validate(input, rules)        .me-field err state; ME.validate.form(form, schema) checks all + focuses first invalid
-     ME.theme                        data-theme="dark"|"light": get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
+     ME.theme                        data-theme="dark"|"light"|preset: get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
    ========================================================================== */
 (() => {
 'use strict';
@@ -703,24 +703,28 @@ validate.form = (form, schema = {}) => {
 };
 
 /* ------------------------------------------------------------------- theme */
-/* data-theme="dark"|"light" on <html> (tokens.css does the rest). set() persists to localStorage;
-   apply() restores the saved choice, else follows prefers-color-scheme, else dark.
-   Declarative hooks (bound in init): [data-theme-toggle] flips; [data-theme-group] > [data-theme-value="dark"|"light"] picks. */
+/* data-theme on <html> selects a theme: "dark"/"light" plus any preset emitted into dist/tokens.css
+   (midnight, paper, contrast, ...). A page declares which ids are valid with data-edgelit-themes="dark light midnight ..."
+   (default: dark light). set() persists to localStorage; apply() restores the saved choice when it is a known theme,
+   else follows prefers-color-scheme, else dark — a renamed/removed preset can never strand a stored value.
+   Declarative hooks (bound in init): [data-theme-toggle] flips light<->dark; [data-theme-group] > [data-theme-value] picks any declared theme. */
 const THEME_KEY = 'edgelit-theme';
 const theme = {
-  get() { const t = document.documentElement.dataset.theme; return t === 'light' ? 'light' : 'dark'; },
+  themes() { return (document.documentElement.dataset.edgelitThemes || 'dark light').split(/\s+/).filter(Boolean); },
+  get() { return document.documentElement.dataset.theme || 'dark'; },
   set(t, persist = true) {
-    t = t === 'light' ? 'light' : 'dark';
+    t = String(t || '').toLowerCase();
+    if (!theme.themes().includes(t)) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.dataset.theme = t;
     if (persist) try { localStorage.setItem(THEME_KEY, t); } catch (_) {}
     fire(document.documentElement, 'me-theme', t);
     $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === t)));
   },
-  toggle(persist) { theme.set(theme.get() === 'dark' ? 'light' : 'dark', persist !== false); },
+  toggle(persist) { theme.set(theme.get() === 'light' ? 'dark' : 'light', persist !== false); },
   apply() {
     let t = null;
     try { t = localStorage.getItem(THEME_KEY); } catch (_) {}
-    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    if (!theme.themes().includes(t)) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     theme.set(t, false);
   }
 };

@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'agent-kit');
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'edgelit-icons-extended.js', 'icons/sprite.svg', 'icons/sprite-extended.svg',
-  'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/tailwind.preset.js',
+  'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/accents.css', 'dist/tailwind.preset.js',
   'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2',
   'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt'];
 // kit file name -> source (flattened where the framework expects it at the top level)
@@ -28,7 +28,9 @@ function tokensSection() {
   const t = JSON.parse(rd('dist/tokens.json'));
   const core = flat(t.core).map(([p, v]) => [cssName(p.map((x, i) => (i === 0 && x === 'font' ? 'font' : x))), v]);
   const theme = th => flat(t[th]).filter(([p]) => !/rgb$/.test(p[p.length - 1])).map(([p, v]) => [cssName(p), v]);
-  return [table('Core (both themes)', core), table('Dark theme', theme('dark'), '(`data-theme="dark"`, the default)'), table('Light theme', theme('light'), '(`data-theme="light"`)')].join('\n');
+  const presets = Object.keys(t).filter(k => !['core', 'dark', 'light'].includes(k));
+  const presetNote = presets.length ? `\n**Theme presets** ship as extra \`[data-theme="…"]\` blocks — complete themes, no JS needed: ${presets.map(p => `\`${p}\``).join(', ')}. \`ME.theme.set()\` accepts them when the page declares \`data-edgelit-themes\`. Accent presets live in \`dist/accents.css\`: \`data-accent="…"\` on the same element as \`data-theme\`.\n` : '';
+  return [table('Core (both themes)', core), table('Dark theme', theme('dark'), '(`data-theme="dark"`, the default)'), table('Light theme', theme('light'), '(`data-theme="light"`)'), presetNote].join('\n');
 }
 function iconsList() {
   const names = f => [...rd(f).matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => '`' + m[1] + '`').join(', ');

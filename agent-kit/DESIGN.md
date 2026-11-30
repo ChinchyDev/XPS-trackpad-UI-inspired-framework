@@ -162,11 +162,14 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 | `--elev-2` | `0 24px 48px rgba(15,23,42,.22)` |
 
 
+**Theme presets** ship as extra `[data-theme="…"]` blocks — complete themes, no JS needed: `contrast`, `midnight`, `paper`. `ME.theme.set()` accepts them when the page declares `data-edgelit-themes`. Accent presets live in `dist/accents.css`: `data-accent="…"` on the same element as `data-theme`.
+
+
 **Signal scopes.** Put `data-signal="ok|warn|err|info"` on any element and its descendants get `--sig`, `--sig-text`, `--sig-rgb`. Use `class="me-sig"` for text in the signal colour. Don't write signal colours by hand.
 
 **Accent.** Default cyan. To rebrand, override `--accent`, `--accent-rgb`, `--accent-text`, `--accent-text-rgb` in both themes (text variant must hit 4.5:1 on panel, the base 3:1). In the source repo, derive them from one seed colour: `node scripts/derive-accent.js "<any colour>" [--write]` (it moves only lightness, only as far as needed, and the build fails if contrast drops below the gate). Don't invent a second accent.
 
-**Density.** `data-density="compact|roomy"` on any ancestor (control height 28 / 36 / 44). On touch devices the floor is 44px automatically.
+**Density.** `data-density="compact|roomy|spacious"` on any ancestor (control height 28 / 36 / 44 / 52). On touch devices the floor is 44px automatically; spacious stays 52px because it already clears the floor.
 
 ## 5. Typography, space, motion
 
@@ -182,7 +185,7 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 - **Base size is small on purpose: 12px / 18px, `letter-spacing: .02em`** (set by `.me`). Don't enlarge body text to "fix" it; use hierarchy (display serif titles, big stat figures, wide-tracked labels) instead.
 - **Labels / meta:** small, uppercase, wide-tracked (`.me-label`). **Titles:** `.me-title` (display serif). **Big numbers:** `.me-stat-value`. **Body text:** normal case, comfortable line height. Numbers in tables right/end-aligned in `.num` columns with tabular figures (`.me-num`).
 - **Spacing** is a 4px scale: 4, 8, 12, 16, 24, 32 (`--space-*`). Panel padding is 16 to 24; gaps between sections 24.
-- **Motion:** `--ease` and `--dur`. Everything honours `prefers-reduced-motion` (no orbit, no fades; states still change). Loading uses the orbiting edge light or `.me-skeleton`, never a spinner circle.
+- **Motion:** `--ease` and `--dur`. `data-motion="calm"` on any ancestor keeps every state change but shortens transitions and stills the orbiting busy-light; `"full"` (default) animates everything. Everything honours `prefers-reduced-motion` (no orbit, no fades; states still change), which wins over both presets. Loading uses the orbiting edge light or `.me-skeleton`, never a spinner circle.
 - **Direction:** the layout is RTL-safe. Use logical CSS (`margin-inline-start`, `inset-inline-end`, `text-align: start`); never `left`/`right`/`text-align:left`. Mirror direction-bearing icons with `data-flip`. Multiply horizontal offsets by `var(--dir)`.
 
 ### Security headers
@@ -216,7 +219,7 @@ Then use the hashes in your HTML:
 
 ```html
 <!doctype html>
-<html lang="en" data-theme="dark">          <!-- or data-theme="light"; omit to follow dark -->
+<html lang="en" data-theme="dark">          <!-- "dark", "light", or a preset: midnight / paper / contrast -->
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="edgelit.css">
@@ -231,11 +234,11 @@ Then use the hashes in your HTML:
 ```
 
 - **Put `class="me"` on `<body>`** (or on one root element that wraps all UI). Without it the framework's base type, canvas background, reduced-motion handling and print styles do not apply. Popovers and dialogs must live inside it.
-- Keep the folder layout: `edgelit.css` imports `fonts/fonts.css`, `dist/tokens.css`, `dist/fallback.css`. Don't move them apart.
+- Keep the folder layout: `edgelit.css` imports `fonts/fonts.css`, `dist/tokens.css`, `dist/accents.css`, `dist/fallback.css`. Don't move them apart.
 
 - **Cascade layers:** `reset < tokens < base < components < utilities`. Your own *un-layered* CSS automatically beats the framework with no specificity fights. Prefer overriding **tokens** (`:root{ --accent:... }`) over overriding components.
 - **No build step is required.** The CSS and JS work from `file://`. JS is only needed for charts, date/combobox/palette/upload/tree/toolbar/wizard/scroll/split/toast/table/validate, and the custom elements. Buttons, fields, tabs (styling), tables, alerts, badges, panels, modals (`<dialog>`) are CSS only.
-- **Theme switch:** set `data-theme` on `<html>`. The page follows nothing implicitly; decide, or read `prefers-color-scheme` yourself and set it.
+- **Theme switch:** set `data-theme` on `<html>` — `"dark"`, `"light"`, or a preset (`midnight`, `paper`, `contrast`; presets need no JS). To let `ME.theme.set()`/`apply()` accept presets, declare them: `data-edgelit-themes="dark light midnight paper contrast"` on `<html>` (default allowlist is `dark light`; unknown stored values fall back to `prefers-color-scheme`). Accent presets are `data-accent="violet|magenta|lime|moss"` on the same element.
 - **Framework adapters:** Tailwind: use `tailwind.preset.js`. React/Vue/Svelte: render the same markup; for the interactive widgets either call the `ME.*` helpers in an effect or use the `<me-*>` elements (React 19 passes props to custom elements; older React: set properties through a ref).
 - **Never edit `edgelit.css` or `dist/*`.** Override with tokens or un-layered CSS.
 
@@ -351,7 +354,7 @@ Or use `<me-dialog label="Add bed" lit="t r l">…fields…<span slot="footer"><
 | `ME.table(tbl, {filter})` | sortable `th[data-sort]` headers + optional filter input on a `.me-table` |
 | `ME.validate(input, rules)` / `ME.validate.form(form, schema)` | field error wiring (`data-signal="err"`, `aria-invalid`) and whole-form checks |
 | `ME.icon(name, size, flip)` | `<svg>` markup for a sprite icon |
-| `ME.theme` | `get()` / `set('dark'\|'light')` / `toggle()` / `apply()` — persisted theme, `prefers-color-scheme` fallback; declarative `[data-theme-toggle]` and `[data-theme-group] > [data-theme-value]` |
+| `ME.theme` | `get()` / `set(id)` / `toggle()` / `apply()` — persisted theme; ids are `dark`, `light` plus any preset declared in `data-edgelit-themes`; `prefers-color-scheme` fallback; declarative `[data-theme-toggle]` and `[data-theme-group] > [data-theme-value]` |
 | `ME.init()` | runs on load: wires `[data-me-scroll]`, `.me-tabs`/`.me-rail` overflow, `.me-toolbar`, theme hooks. Everything else you call yourself |
 
 **Custom elements** (`edgelit-elements.js`): `<me-icon name="plus" size="lg" flip label="Add">`, `<me-chart>`, `<me-scroll>`, `<me-date label name value min max time>`, `<me-combobox label name options multi custom value>`, `<me-switch label name checked>`, `<me-toast signal sticky ms>`, `<me-dialog label signal lit>` (footer via `<span slot="footer">`), `<me-drawer label side="start|end" open>`, `<me-data-table label sortable filterable filter-placeholder>` (wraps a plain `.me-table`). Light DOM; real inputs are inside, so forms and screen readers just work.

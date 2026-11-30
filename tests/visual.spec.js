@@ -49,6 +49,16 @@ test.describe('color-mix fallback is visually equivalent', () => {
   }
 });
 
+// 2.0d theme-preset baselines: the preset is just data-theme, so the same page re-skins.
+for (const p of ['midnight', 'paper', 'contrast']) {
+  test(`gallery (${p} preset)`, async ({ page }) => {
+    await page.goto(url('gallery.html')); await settle(page);
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, p);
+    await page.waitForTimeout(300);
+    await expect(page).toHaveScreenshot(`gallery-${p}.png`, { ...OPTS, fullPage: true });
+  });
+}
+
 // Right-to-left baselines
 for (const [name, hash, theme] of [['overview', '#app-rtl', 'dark'], ['components', '#app-components-rtl', 'dark'], ['beds-modal', '#app-beds-modal-rtl', 'dark'], ['tasks', '#app-light-tasks-rtl', 'light']]) {
   test(`garden ${name} (${theme}, RTL)`, async ({ page }) => {

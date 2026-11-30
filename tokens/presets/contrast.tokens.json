@@ -1,0 +1,135 @@
+{
+  "$description": "Contrast theme preset: pushed separations for readability. Selected with data-theme=\"contrast\".",
+  "$colorScheme": "light",
+  "color": {
+    "canvas": {
+      "$type": "color",
+      "$value": "#e4e4e7",
+      "$description": "surfaces step further apart than the default light theme"
+    },
+    "panel": {
+      "$type": "color",
+      "$value": "#f4f4f5"
+    },
+    "surface": {
+      "$type": "color",
+      "$value": "#fafafa"
+    },
+    "overlay": {
+      "$type": "color",
+      "$value": "#ffffff"
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$value": "#09090b"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "#3f3f46"
+      },
+      "dim": {
+        "$type": "color",
+        "$value": "#52525b"
+      }
+    }
+  },
+  "stroke": {
+    "divider": {
+      "$type": "color",
+      "$value": "rgba(0,0,0,.18)"
+    },
+    "divider-hover": {
+      "$type": "color",
+      "$value": "rgba(0,0,0,.38)"
+    },
+    "divider-active": {
+      "$type": "color",
+      "$value": "rgba(0,0,0,.45)"
+    },
+    "control": {
+      "$type": "color",
+      "$value": "rgba(0,0,0,.62)"
+    }
+  },
+  "tick-idle": {
+    "$type": "color",
+    "$value": "rgba(0,0,0,.55)"
+  },
+  "wash": {
+    "$type": "number",
+    "$value": 16
+  },
+  "glow-strength": {
+    "$type": "number",
+    "$value": 0
+  },
+  "accent": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.51976 0.09357 223.13)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48652 0.08659 221.35)"
+    }
+  },
+  "ok": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.57219 0.12319 163.27)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.47150 0.09715 165.60)"
+    }
+  },
+  "warn": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.59885 0.14311 58.15)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48256 0.12264 49.98)"
+    }
+  },
+  "err": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.58584 0.22204 17.58)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48574 0.18678 17.32)"
+    }
+  },
+  "info": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.48964 0.18714 262.27)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48964 0.18714 262.27)"
+    }
+  },
+  "scrim": {
+    "$type": "color",
+    "$value": "rgba(0,0,0,.22)"
+  },
+  "scrim-filter": {
+    "$type": "other",
+    "$value": "blur(5px) brightness(.85)"
+  },
+  "elev": {
+    "1": {
+      "$type": "shadow",
+      "$value": "0 6px 18px rgba(0,0,0,.18)"
+    },
+    "2": {
+      "$type": "shadow",
+      "$value": "0 24px 48px rgba(0,0,0,.30)"
+    }
+  }
+}

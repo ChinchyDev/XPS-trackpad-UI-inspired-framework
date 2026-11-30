@@ -1,0 +1,135 @@
+{
+  "$description": "Paper theme preset: a warmer, analog light. Selected with data-theme=\"paper\".",
+  "$colorScheme": "light",
+  "color": {
+    "canvas": {
+      "$type": "color",
+      "$value": "#e8e2d6",
+      "$description": "warm paper grey, a step cozier than the default light"
+    },
+    "panel": {
+      "$type": "color",
+      "$value": "#efe9dd"
+    },
+    "surface": {
+      "$type": "color",
+      "$value": "#f4efe4"
+    },
+    "overlay": {
+      "$type": "color",
+      "$value": "#f8f3e8"
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$value": "#1c1917"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "#5c554a"
+      },
+      "dim": {
+        "$type": "color",
+        "$value": "#6b6355"
+      }
+    }
+  },
+  "stroke": {
+    "divider": {
+      "$type": "color",
+      "$value": "rgba(28,25,23,.14)"
+    },
+    "divider-hover": {
+      "$type": "color",
+      "$value": "rgba(28,25,23,.30)"
+    },
+    "divider-active": {
+      "$type": "color",
+      "$value": "rgba(28,25,23,.36)"
+    },
+    "control": {
+      "$type": "color",
+      "$value": "rgba(28,25,23,.60)"
+    }
+  },
+  "tick-idle": {
+    "$type": "color",
+    "$value": "rgba(28,25,23,.58)"
+  },
+  "wash": {
+    "$type": "number",
+    "$value": 14
+  },
+  "glow-strength": {
+    "$type": "number",
+    "$value": 0
+  },
+  "accent": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.51976 0.09357 223.13)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48652 0.08659 221.35)"
+    }
+  },
+  "ok": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.57219 0.12319 163.27)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.47150 0.09715 165.60)"
+    }
+  },
+  "warn": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.59885 0.14311 58.15)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48256 0.12264 49.98)"
+    }
+  },
+  "err": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.58584 0.22204 17.58)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48574 0.18678 17.32)"
+    }
+  },
+  "info": {
+    "base": {
+      "$type": "color",
+      "$value": "oklch(0.48964 0.18714 262.27)"
+    },
+    "text": {
+      "$type": "color",
+      "$value": "oklch(0.48964 0.18714 262.27)"
+    }
+  },
+  "scrim": {
+    "$type": "color",
+    "$value": "rgba(28,25,23,.14)"
+  },
+  "scrim-filter": {
+    "$type": "other",
+    "$value": "blur(5px) brightness(.92)"
+  },
+  "elev": {
+    "1": {
+      "$type": "shadow",
+      "$value": "0 6px 18px rgba(28,25,23,.15)"
+    },
+    "2": {
+      "$type": "shadow",
+      "$value": "0 24px 48px rgba(28,25,23,.24)"
+    }
+  }
+}

@@ -15,6 +15,7 @@ function generateHashesForPackage(pkgDir) {
     'edgelit-icons.js',
     'edgelit-icons-extended.js',
     'dist/tokens.css',
+    'dist/accents.css',
     'dist/fallback.css'
   ];
 
@@ -41,6 +42,7 @@ function generateHashes() {
     'edgelit-icons.js',
     'edgelit-icons-extended.js',
     'dist/tokens.css',
+    'dist/accents.css',
     'dist/fallback.css'
   ];
 

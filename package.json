@@ -6,10 +6,11 @@
     "test:ui": "playwright test --ui",
     "build:icons": "node scripts/build-icons.js",
     "build:tokens": "node scripts/build-tokens.js",
+    "build:accents": "node scripts/build-accents.js",
     "build:fallback": "node scripts/build-fallback.js",
     "build:kit": "node scripts/build-kit.js",
-    "build": "npm run build:icons && npm run build:tokens && npm run build:fallback && npm run build:kit",
-    "check:build": "node scripts/build-tokens.js --check && node scripts/build-fallback.js --check && node scripts/build-kit.js --check",
+    "build": "npm run build:icons && npm run build:tokens && npm run build:accents && npm run build:fallback && npm run build:kit",
+    "check:build": "node scripts/build-tokens.js --check && node scripts/build-accents.js --check && node scripts/build-fallback.js --check && node scripts/build-kit.js --check",
     "build:release": "node scripts/build-release.js",
     "build:sri": "node scripts/generate-sri.js",
     "version:bump": "node scripts/bump-version.js"

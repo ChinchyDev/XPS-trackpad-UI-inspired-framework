@@ -14,7 +14,7 @@ Plain CSS and JavaScript. No build step, no dependencies, no framework required.
 
 ```html
 <!doctype html>
-<html lang="en" data-theme="dark">          <!-- "dark" or "light" -->
+<html lang="en" data-theme="dark">          <!-- "dark", "light", or a preset: midnight / paper / contrast -->
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="edgelit.css">
@@ -31,6 +31,8 @@ Plain CSS and JavaScript. No build step, no dependencies, no framework required.
 ```
 
 Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
+
+**Presets, zero CSS:** theme presets `midnight`, `paper`, `contrast` (`data-theme`), accent presets `violet`, `magenta`, `lime`, `moss` (`data-accent`), densities `compact`/`roomy`/`spacious` (`data-density`) and motion `calm`/`full` (`data-motion`). All generated through the same WCAG contrast gate as the defaults.
 
 ## What is in the folder
 
@@ -63,7 +65,7 @@ Current Chrome, Edge, Firefox and Safari (roughly 2023 and later). It uses casca
 
 ## Make it yours
 
-Change the accent colour (default cyan) by setting four variables, in both themes:
+Easiest: pick an accent preset — `data-accent="violet"` (also `magenta`, `lime`, `moss`) on `<html>` recolours every lit edge, no CSS needed. For a custom colour, set four variables, in both themes:
 
 ```css
 :root, [data-theme="dark"]  { --accent: #f59e0b; --accent-rgb: 245 158 11; --accent-text: #f59e0b; --accent-text-rgb: 245 158 11; }

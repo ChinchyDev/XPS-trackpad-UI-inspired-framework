@@ -1,0 +1,5 @@
+{
+  "$description": "Accent preset: magenta. Selected with data-accent=\"magenta\" on the same element as data-theme.",
+  "name": "magenta",
+  "seed": "#d946ef"
+}

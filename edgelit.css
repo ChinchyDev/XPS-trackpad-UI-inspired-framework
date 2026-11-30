@@ -17,6 +17,7 @@
    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
    The local self-hosted fonts will be used as fallback if Google Fonts fails to load. */
 @import url("dist/tokens.css") layer(tokens);   /* generated: see scripts/build-tokens.js */
+@import url("dist/accents.css") layer(tokens);  /* generated: see scripts/build-accents.js — opt-in via data-accent */
 @import url("dist/fallback.css");               /* generated: color-mix() fallback for older Safari / Firefox, see scripts/build-fallback.js */
 
 @property --me-a { syntax: "<angle>"; inherits: false; initial-value: -40deg; }
@@ -45,6 +46,13 @@
   [data-density="compact"] { --control-h: 28px; }
   [data-density="roomy"]   { --control-h: 44px; }
   @media (pointer: coarse) { :root, [data-density] { --control-h: 44px; } }  /* touch: 44px floor (a var() referencing itself is invalid, so set the value outright) */
+  /* spacious sits AFTER the touch floor: 52px already clears 44px, so it must not be squashed on coarse pointers */
+  [data-density="spacious"] { --control-h: 52px; }
+  /* motion presets on any ancestor: "full" is the default (everything animates); "calm" keeps every state
+     change but removes travel and slow fades — shorter --dur, no orbiting edge light, lit edges snap instead of fading.
+     prefers-reduced-motion still wins over both (the !important rule in `reset`). The animation overrides live in
+     the components layer (below) because they must beat the component rules they cancel. */
+  [data-motion="calm"] { --dur: .12s; }
 
   /* signal scopes: set one attribute, whole component re-colours */
   [data-signal="ok"]   { --sig: var(--ok);   --sig-text: var(--ok-text); --sig-rgb: var(--ok-rgb); }
@@ -121,6 +129,10 @@
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
     filter: drop-shadow(0 0 calc(4px * var(--glow-strength)) var(--sig)); animation: me-orbit 1.5s linear infinite; }
   @keyframes me-orbit { from { --me-a: -40deg } to { --me-a: -400deg } }
+  /* motion="calm" (declared in the tokens layer as --dur only): states still change, but the orbit stops and
+     edge-light fades become instant. Must sit in THIS layer to beat the component transitions/animations above. */
+  [data-motion="calm"] :is(.me-btn[aria-busy="true"], .me-split > button[aria-busy="true"])::before { animation: none; }
+  [data-motion="calm"] :is(.me-lit, .me-alert)::before { transition: none; }
   /* opposing actions: only the HOT one wears the full perimeter. Click moves the heat to the clicked one.
      <div class="me-pair"><button class="me-btn" data-hot>..</button><button class="me-btn">..</button></div> */
   .me-pair { display: inline-flex; gap: var(--space-3); flex-wrap: wrap; }

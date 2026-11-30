@@ -37,7 +37,7 @@ Clone the repo and open any of these straight from the folder (no server needed)
 
 ```html
 <!doctype html>
-<html lang="en" data-theme="dark">          <!-- "dark" or "light" -->
+<html lang="en" data-theme="dark">          <!-- "dark", "light", or a preset: midnight / paper / contrast -->
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="edgelit.css">
@@ -55,6 +55,8 @@ Clone the repo and open any of these straight from the folder (no server needed)
 
 Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 
+**Presets, zero CSS.** Theme presets `midnight`, `paper` and `contrast` are complete themes — `data-theme="midnight"` just works. Accent presets `violet`, `magenta`, `lime` and `moss` recolour every lit edge — `data-accent="violet"` on the same element. Density presets `compact`/`roomy`/`spacious` and motion presets `calm`/`full` are plain attributes too. Every preset is generated through the same WCAG contrast gate as the defaults; `garden2.html` is a live playground for all of them.
+
 ## What is in the repo
 
 | Path | What it is |
@@ -62,7 +64,7 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `edgelit.css` | The whole framework, in cascade layers |
 | `edgelit.js`, `edgelit-elements.js` | Optional behaviour and `<me-*>` custom elements |
 | `edgelit-icons.js`, `edgelit-icons-extended.js`, `icons/` | The icon sprites: 46 core + 57 extended |
-| `tokens/`, `dist/` | Design tokens (W3C format) and the generated CSS, JS and JSON |
+| `tokens/`, `dist/` | Design tokens (W3C format) and the generated CSS, JS and JSON — including theme presets (`tokens/presets/`) and accent presets (`tokens/accents/` → `dist/accents.css`) |
 | `fonts/` | Self-hosted Jost and Cormorant Garamond (SIL Open Font License, see `fonts/OFL-*.txt`) |
 | `agent-kit/` | A self-contained folder with `DESIGN.md`, the framework and a starter. Point an AI agent at it |
 | `docs-src/` | The README, user guide and how-it-works that ship in the release zip |

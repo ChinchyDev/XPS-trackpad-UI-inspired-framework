@@ -80,7 +80,8 @@ test.describe('design tokens (W3C DTCG)', () => {
   test('the JSON and JS outputs carry both themes and a flat cssVars map', () => {
     const t = require('../dist/tokens.js');
     expect(t.dark.color.canvas).toBe('#14171d'); expect(t.light.color.canvas).toBe('#dadee3');
-    expect(t.cssVars['--color-panel']).toEqual({ dark: '#1b1f27', light: '#e9ecef' });
+    expect(t.cssVars['--color-panel'].dark).toBe('#1b1f27'); expect(t.cssVars['--color-panel'].light).toBe('#e9ecef');
+    for (const p of ['midnight', 'paper', 'contrast']) expect(t.cssVars['--color-panel'][p], p).toBeTruthy();
     expect(t.cssVars['--radius-micro']).toBe('2px');
     expect(JSON.parse(read('dist/tokens.json')).core.space['4']).toBe('16px');
   });
@@ -96,6 +97,71 @@ test.describe('design tokens (W3C DTCG)', () => {
     const optional = new Set(['--ico-l', '--lit-t', '--lit-b', '--lit-l', '--lit-r', '--lit-wt', '--lit-wb', '--lit-level', '--lit-in', '--lit-out', '--lit-span', '--lit-ax', '--lit-ay', '--v', '--h', '--pct', '--gi-frame', '--c', '--lit-pos', '--scroll-corner']);   // set per element, with fallbacks
     const missing = [...used].filter(n => !declared.has(n) && !optional.has(n));
     expect(missing).toEqual([]);
+  });
+});
+
+test.describe('presets (2.0d): theme presets, accent presets, density, motion', () => {
+  const pDir = path.join(root, 'tokens', 'presets');
+  const presets = fs.existsSync(pDir) ? fs.readdirSync(pDir).filter(f => f.endsWith('.tokens.json')).map(f => f.replace(/\.tokens\.json$/, '')).sort() : [];
+  const aDir = path.join(root, 'tokens', 'accents');
+  const accents = fs.existsSync(aDir) ? fs.readdirSync(aDir).filter(f => f.endsWith('.json')).map(f => JSON.parse(read(`tokens/accents/${f}`)).name).sort() : [];
+
+  test('preset files are complete DTCG themes declaring a color scheme', () => {
+    expect(presets.length).toBeGreaterThanOrEqual(3);
+    for (const p of presets) {
+      const j = JSON.parse(read(`tokens/presets/${p}.tokens.json`));
+      expect(['dark', 'light'], p).toContain(j.$colorScheme);
+      const bad = [];
+      (function walk(n, path) { for (const [k, v] of Object.entries(n)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) { if (!v.$type) bad.push(path.concat(k).join('.')); } else if (v && typeof v === 'object') walk(v, path.concat(k)); } })(j, []);
+      expect(bad, p).toEqual([]);
+    }
+  });
+
+  test('the accessibility gate runs per preset: a failing preset fails the token build', async () => {
+    // a pale accent on the light-scheme paper preset — same trick as the light-theme fixture above
+    const bad = path.join(pDir, 'zz-bad.tokens.json');
+    const good = JSON.parse(read('tokens/presets/paper.tokens.json'));
+    good.accent.base.$value = '#bde8f2';
+    fs.writeFileSync(bad, JSON.stringify(good));
+    try {
+      const { fails } = await buildTokens({ check: true });
+      expect(fails.join('\n')).toMatch(/zz-bad: accent fill/);
+    } finally { fs.unlinkSync(bad); }
+  });
+
+  test('every preset ships as a [data-theme] block in dist/tokens.css and a group in tokens.json/js', () => {
+    const cssOut = read('dist/tokens.css');
+    for (const p of presets) expect(cssOut, p).toContain(`[data-theme="${p}"]`);
+    const j = JSON.parse(read('dist/tokens.json'));
+    const t = require('../dist/tokens.js');
+    for (const p of presets) { expect(j[p], `tokens.json ${p}`).toBeTruthy(); expect(t[p], `tokens.js ${p}`).toBeTruthy(); }
+    expect(t.cssVars['--color-canvas'][presets[0]]).toBeTruthy();
+  });
+
+  test('accents.css is generated, current, gated, and covers dark + light-scheme selectors per accent', () => {
+    const { render, LIGHT_THEMES } = require('../scripts/build-accents');
+    const { css: gen, fails, accents: shipped } = render();
+    expect(fails).toEqual([]);
+    expect(shipped.map(a => a.name).sort()).toEqual(accents);
+    expect(fs.readFileSync(path.join(root, 'dist', 'accents.css'), 'utf8')).toBe(gen);
+    expect(LIGHT_THEMES).toContain('light');
+    for (const p of presets) if (JSON.parse(read(`tokens/presets/${p}.tokens.json`)).$colorScheme === 'light') expect(LIGHT_THEMES, p).toContain(p);
+    for (const a of accents) {
+      expect(gen, a).toContain(`[data-accent="${a}"]:not(:is(`);
+      expect(gen, a).toContain(`[data-accent="${a}"]:is(`);
+    }
+  });
+
+  test('the accents stylesheet is imported into the tokens layer next to tokens.css', () => {
+    expect(css).toMatch(/@import url\("dist\/tokens\.css"\) layer\(tokens\)/);
+    expect(css).toMatch(/@import url\("dist\/accents\.css"\) layer\(tokens\)/);
+  });
+
+  test('density: spacious is declared AFTER the coarse-pointer floor, so 52px survives on touch', () => {
+    const iFloor = css.indexOf('pointer: coarse');
+    const iSpacious = css.indexOf('[data-density="spacious"]');
+    expect(iFloor).toBeGreaterThan(-1); expect(iSpacious).toBeGreaterThan(iFloor);
+    expect(css).toContain('[data-motion="calm"]');
   });
 });
 

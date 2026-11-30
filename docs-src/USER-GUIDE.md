@@ -41,7 +41,13 @@ Then use the hashes in your HTML:
 - `X-Frame-Options: DENY` (or `SAMEORIGIN` if needed)
 - `Referrer-Policy: strict-origin-when-cross-origin`
 
-Switch theme with `ME.theme` (edgelit.js): `ME.theme.set('light')`, `ME.theme.get()`, `ME.theme.toggle()`. The choice persists in `localStorage`; call `ME.theme.apply()` once at startup to restore the saved theme, falling back to `prefers-color-scheme`, then dark. For declarative toggles, add `data-theme-toggle` to a button (flips the theme) or wrap buttons in `data-theme-group` with `data-theme-value="dark"|"light"` (picks a theme and keeps `aria-pressed` in sync). The low-level equivalent is `document.documentElement.dataset.theme = 'light' | 'dark'`. Switch direction with `dir="rtl"` on `<html>`. Switch density with `data-density="compact"` or `"roomy"` on any container.
+Switch theme with `ME.theme` (edgelit.js): `ME.theme.set('light')`, `ME.theme.get()`, `ME.theme.toggle()`. The choice persists in `localStorage`; call `ME.theme.apply()` once at startup to restore the saved theme, falling back to `prefers-color-scheme`, then dark. For declarative toggles, add `data-theme-toggle` to a button (flips the theme) or wrap buttons in `data-theme-group` with `data-theme-value="dark"|"light"` (picks a theme and keeps `aria-pressed` in sync). The low-level equivalent is `document.documentElement.dataset.theme = 'light' | 'dark'`.
+
+**Theme presets** ship alongside dark and light: `midnight` (a cooler, deeper dark), `paper` (a warmer light) and `contrast` (pushed separations for readability). They need no JavaScript — `data-theme="midnight"` on `<html>` just works. To let `ME.theme.set()`/`apply()` accept them, declare the ones you offer: `<html data-edgelit-themes="dark light midnight paper contrast">` (default allowlist is `dark light`; unknown stored values still fall back to `prefers-color-scheme`).
+
+**Accent presets** recolour every lit edge without touching CSS: `data-accent="violet"`, `"magenta"`, `"lime"` or `"moss"` on the same element that carries `data-theme` (usually `<html>`). They are derived through the same contrast gate as a custom seed and assume the stock surfaces — a custom surface rebrand should re-derive instead (section 9).
+
+Switch direction with `dir="rtl"` on `<html>`. Switch density with `data-density="compact"`, `"roomy"` or `"spacious"` on any container (control heights 28 / 44 / 52px; default is 36px, and touch devices keep a 44px floor — spacious stays 52px because it already clears the floor). Switch motion with `data-motion="calm"` on any ancestor: every state still changes, but transitions shorten, the orbiting busy-light stops and edge fades become instant. `"full"` (the default) animates everything; `prefers-reduced-motion` overrides both.
 
 ### Fonts and privacy
 
@@ -169,7 +175,15 @@ They contain real inputs, so ordinary `<form>` submission and screen readers jus
 
 ## 9. Use your own brand colours
 
-Everything is driven by colour tokens, so a company palette is a token change, not a rewrite. There are two routes.
+Everything is driven by colour tokens, so a company palette is a token change, not a rewrite. There are three routes, easiest first.
+
+**0. Pick an accent preset (easiest, works in the downloaded package).** Four accents ship pre-derived through the same contrast gate: `violet`, `magenta`, `lime`, `moss`. One attribute, no CSS:
+
+```html
+<html lang="en" data-theme="dark" data-accent="violet">
+```
+
+They assume the stock surfaces. If your brand colour is not one of the four, or you rebrand the surfaces too, use route A or B.
 
 **A. Change the accent only (recommended, source repo).** The helper lives in the source repo's `scripts/` folder (it is not in the downloaded package). Give it one colour, any CSS format:
 
