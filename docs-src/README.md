@@ -6,10 +6,9 @@ Plain CSS and JavaScript. No build step, no dependencies, no framework required.
 
 ## Try it in 30 seconds
 
-1. Unzip this folder anywhere.
-2. Open `examples/starter.html` in a browser (a small page that shows the basics).
-3. Open `examples/garden.html` for the full demo app (sign in with `admin@plotline.io` / `garden`), and `examples/dashboard.html` for a dashboard.
-4. Open `examples/saas-admin/` — a workspace admin that exercises every component, element and preset in one page.
+**Zero-config:** unzip, then open `examples/starter.html` in a browser (a small page that shows the basics). `examples/garden.html` is the full demo app (sign in with `admin@plotline.io` / `garden`), `examples/dashboard.html` is a dashboard, and `examples/saas-admin/` is a workspace admin that exercises every component, element and preset.
+
+**Your own project:** `node edgelit-init.js init` asks ~8 questions (theme, density, direction, motion, accent, fonts, icons) and writes `edgelit.config.json` (the project's source of truth), `edgelit.config.css` (contrast-safe custom colours derived against your surfaces), a generated `starter.html`, and a config block inside `DESIGN.md`. `node edgelit-init.js config` re-runs it with diffs; `node edgelit-init.js doctor` checks your setup (8 checks, `--fix` regenerates `edgelit.config.css` only). The CLI is dependency-free — no npm install.
 
 ## Use it in your own page
 
@@ -44,6 +43,8 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `edgelit-elements.js` | Optional custom elements: `<me-icon> <me-chart> <me-date> <me-combobox> <me-switch> <me-scroll>` |
 | `edgelit-icons.js` | The 46-icon sprite (inline, works from `file://`) |
 | `edgelit-icons-extended.js` | Optional extended icon set: commerce, analytics, navigation glyphs |
+| `edgelit-init.js`, `edgelit-color.js` | The config CLI (`init` / `config` / `doctor`) and its dependency-free colour module |
+| `edgelit.config.schema.json` | JSON Schema for `edgelit.config.json` (what `init` writes) |
 | `dist/` | Design tokens (CSS, JS) and a `color-mix()` fallback for older browsers |
 | `tokens.json`, `tailwind.preset.js` | The same tokens as JSON, and a Tailwind preset |
 | `examples/` | `starter.html`, `garden.html`, `dashboard.html`, plus the `saas-admin/` sample |
@@ -75,4 +76,4 @@ Easiest: pick an accent preset — `data-accent="violet"` (also `magenta`, `lime
 
 Put that in your own stylesheet *after* `edgelit.css` (your CSS always wins over the framework's layers). Check that your text colour has 4.5:1 contrast against the panel colour.
 
-Version 1.4.0. Released under the MIT License (see `LICENSE.txt`).
+Version 2.0.0. Released under the MIT License (see `LICENSE.txt`).

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 — 2026-12-01
+
+### Added
+- **`edgelit-init.js` — the config CLI (zero dependencies).** `node edgelit-init.js init` asks ~8 questions (stack, theme, density, direction, motion, accent, fonts, icons) and writes a working project: `edgelit.config.json` (the project's source of truth, validated against `edgelit.config.schema.json`), `edgelit.config.css` (contrast-safe custom accents derived against *your* surfaces), a generated `starter.html`, and a delimited `edgelit-config` block in `agent-kit/DESIGN.md` so agents see the project config without touching generated content. `node edgelit-init.js config` re-runs with diffs and confirmation; `--yes`/`--json`/`--dir`/`--kit`/`--force` flags cover scripting. Ships inside `agent-kit/` and the release zip — no npm install needed.
+- **`node edgelit-init.js doctor`** — eight health checks: config validity, the `edgelit.config.css` contract, framework files (root or `agent-kit/` layout), `<body class="me">` scope, Google-Fonts/config consistency, extended-icon script coverage, agent-kit freshness, and an accent contrast re-check against current surfaces. `--fix` regenerates `edgelit.config.css` only — never touches your HTML.
+- **`edgelit-color.js`** — the colour math (OKLCH, WCAG contrast, the accessibility gate, accent derivation, OKLab signal distance) extracted into a dependency-free module the CLI can `require()` with zero installs. It vendors culori 4.0.2's MIT-licensed bundle verbatim, so `derive-accent.js` and the token build produce byte-identical output; `culori` remains a devDependency as the parity-test oracle only.
+- **`edgelit.config.schema.json`** — JSON Schema (draft 2020-12) for the config file, shipped next to the CLI.
+- **Accent presets in the questionnaire** — `init`/`config` offer the four shipped accent presets (`violet`, `magenta`, `lime`, `moss`) plus a custom seed validated through the same deriver and signal-distance warning as `scripts/derive-accent.js`.
+
+### Changed
+- `kit-src/starter.html` is now `kit-src/starter.template.html`: one template renders both the kit's `examples/starter.html` and the CLI's generated `starter.html` (theme boot script restores the saved `edgelit-theme` choice, then the configured default).
+- `scripts/colors.js` re-exports `edgelit-color.js`; the runtime path no longer depends on `culori`.
+
 ## 1.4.0 — 2026-12-01
 
 ### Added

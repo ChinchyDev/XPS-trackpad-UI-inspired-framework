@@ -14,6 +14,17 @@ See the snippet in `README.md`. Three things people forget:
 2. `<script src="edgelit-icons.js">` must be the *first* thing inside `<body>` if you use icons.
 3. Keep the `dist/` and `icons/` folders next to `edgelit.css`.
 
+### The config CLI (recommended for real projects)
+
+`node edgelit-init.js init` asks ~8 questions (theme, density, direction, motion, accent, fonts, icons) and writes:
+
+- `edgelit.config.json` — your project's source of truth (JSON Schema: `edgelit.config.schema.json`).
+- `edgelit.config.css` — generated contrast-safe custom accents derived against *your* surfaces. Load it after `edgelit.css`. It is generated; never hand-edit it.
+- `starter.html` — a working page wired to your config (theme restored from `localStorage`, falls back to your default).
+- A delimited `edgelit-config` block inside `DESIGN.md` — so agents reading the spec see your project config without touching generated content.
+
+`node edgelit-init.js config` re-runs the questionnaire with diffs and confirmation (`--yes`/`--json`/`--dir`/`--kit`/`--force` for scripting). `node edgelit-init.js doctor` runs eight health checks — config validity, the `edgelit.config.css` contract, framework files, the `.me` scope, font/icon consistency, agent-kit freshness, accent contrast — and `doctor --fix` regenerates only `edgelit.config.css`. Everything is dependency-free: no npm install.
+
 ### Security headers
 
 For production use, consider these security headers:
@@ -185,7 +196,7 @@ Everything is driven by colour tokens, so a company palette is a token change, n
 
 They assume the stock surfaces. If your brand colour is not one of the four, or you rebrand the surfaces too, use route A or B.
 
-**A. Change the accent only (recommended, source repo).** The helper lives in the source repo's `scripts/` folder (it is not in the downloaded package). Give it one colour, any CSS format:
+**A. Change the accent only (recommended).** If you ran `edgelit-init.js init`, the questionnaire already offers the four accent presets plus a custom seed and writes the derived result to `edgelit.config.css` — no manual step. In the source repo, the same derivation is available as a script. Give it one colour, any CSS format:
 
 ```
 node scripts/derive-accent.js "#7c3aed"            # preview: shows the derived colours and the contrast report
@@ -232,6 +243,7 @@ The complete list (16 rules with reasons) and a pre-flight checklist are in `DES
 | Fonts look different | This package bundles no fonts — add self-hosted `@font-face` rules or the Google Fonts links (see "Fonts and privacy") |
 | A popover (calendar, suggestions) looks wrong | Use `ME.datepicker` / `ME.combobox` (or the `<me-*>` elements) rather than hand-rolling: they mount in the browser's top layer and inside open dialogs automatically |
 | Right-to-left looks wrong | Use logical CSS in your own styles (`margin-inline-start`, `text-align: start`), never `left` / `right` |
+| Custom accent looks wrong or does not apply | `node edgelit-init.js doctor` checks the `edgelit.config.css` contract and accent contrast; `doctor --fix` regenerates the CSS. Also check you load `edgelit.config.css` *after* `edgelit.css` |
 
 ### Editor snippets
 

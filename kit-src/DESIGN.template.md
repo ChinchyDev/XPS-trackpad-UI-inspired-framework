@@ -145,6 +145,7 @@ Then use the hashes in your HTML:
 - **Theme switch:** set `data-theme` on `<html>` — `"dark"`, `"light"`, or a preset (`midnight`, `paper`, `contrast`; presets need no JS). To let `ME.theme.set()`/`apply()` accept presets, declare them: `data-edgelit-themes="dark light midnight paper contrast"` on `<html>` (default allowlist is `dark light`; unknown stored values fall back to `prefers-color-scheme`). Accent presets are `data-accent="violet|magenta|lime|moss"` on the same element.
 - **Framework adapters:** Tailwind: use `tailwind.preset.js`. React/Vue/Svelte: render the same markup; for the interactive widgets either call the `ME.*` helpers in an effect or use the `<me-*>` elements (React 19 passes props to custom elements; older React: set properties through a ref).
 - **Never edit `edgelit.css` or `dist/*`.** Override with tokens or un-layered CSS.
+- **Project config (optional):** `edgelit-init.js init` generates `edgelit.config.json` (your source of truth, schema in `edgelit.config.schema.json`), `edgelit.config.css` (derived custom accents — load it after `edgelit.css`), and a `edgelit-config` block in this file's `<!-- edgelit-config:start/end -->` markers. `edgelit-init.js doctor` checks the setup. Never hand-edit `edgelit.config.css` or the markers' contents — change the config and re-run `config`.
 
 ## 7. Component catalogue (canonical markup)
 

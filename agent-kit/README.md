@@ -23,6 +23,7 @@ Design system: follow agent-kit/DESIGN.md for all UI work (EdgeLit). Its hard ru
 - `edgelit.css`, `edgelit.js`, `edgelit-elements.js`, `edgelit-icons.js`, `edgelit-icons-extended.js` (optional extended icon set): the working framework (keep `dist/`, `fonts/`, `icons/` next to them).
 - `tokens.json`, `tailwind.preset.js`: the same tokens for other tools.
 - `examples/starter.html`: a complete page that already follows every rule; open it in a browser.
+- `edgelit-init.js`, `edgelit-color.js`, `edgelit.config.schema.json`: the dependency-free config CLI — `node edgelit-init.js init` scaffolds a project (config JSON, derived accent CSS, starter page, DESIGN.md overlay), `config` re-runs it with diffs, `doctor` health-checks it. Run it inside this folder or anywhere the framework files live.
 - `fonts/OFL-Jost.txt`, `fonts/OFL-Cormorant.txt`: SIL Open Font License 1.1 texts for the bundled fonts.
 - `LICENSE-FONTS.md`: font licence summary.
 
