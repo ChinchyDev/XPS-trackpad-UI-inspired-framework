@@ -10,7 +10,9 @@
     "build:kit": "node scripts/build-kit.js",
     "build": "npm run build:icons && npm run build:tokens && npm run build:fallback && npm run build:kit",
     "check:build": "node scripts/build-tokens.js --check && node scripts/build-fallback.js --check && node scripts/build-kit.js --check",
-    "build:release": "node scripts/build-release.js"
+    "build:release": "node scripts/build-release.js",
+    "build:sri": "node scripts/generate-sri.js",
+    "version:bump": "node scripts/bump-version.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
@@ -19,6 +21,6 @@
     "postcss": "^8.5.32",
     "style-dictionary": "^5.8.0"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT"
 }
