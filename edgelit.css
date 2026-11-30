@@ -440,7 +440,7 @@
   .me-modal-body { padding: var(--space-6); max-height: 60vh; overflow: auto; }
 
   /* docked drawer: a non-modal dialog pinned to the inline end (or start), the lit edge facing the content */
-  dialog.me-drawer { position: fixed; inset-block: 0; margin: 0; height: auto; max-height: none; width: min(400px, 92vw); max-width: none; padding: 0;
+  dialog.me-drawer { position: fixed; inset-block: 0; inset-inline-start: auto; inset-inline-end: 0; margin: 0; height: auto; max-height: none; width: min(400px, 92vw); max-width: none; padding: 0;
     background: var(--color-overlay); color: var(--color-text-primary); border: 0; border-inline-start: 1px solid var(--stroke-divider-hover);
     --drawer-from: 100%; }
   dialog.me-drawer[data-side="start"] { inset-inline: 0 auto; border-inline-start: 0; border-inline-end: 1px solid var(--stroke-divider-hover); --drawer-from: -100%; }

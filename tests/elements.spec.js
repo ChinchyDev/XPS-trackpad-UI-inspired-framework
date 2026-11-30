@@ -282,6 +282,9 @@ test.describe('<me-drawer>', () => {
     await page.evaluate(() => document.querySelector('#mdr').setAttribute('open', ''));
     await expect(dr).toBeVisible();
     await expect(dr).toHaveAttribute('data-side', 'end');
+    await page.waitForTimeout(400);   // let me-drawer-in finish before measuring the docked edge
+    const box = await dr.boundingBox();
+    expect(Math.round(box.x + box.width)).toBe(await page.evaluate(() => innerWidth));   // actually docked, not static-positioned
     expect(await page.evaluate(() => document.querySelector('#mdr dialog').contains(document.activeElement))).toBe(true);
     await page.keyboard.press('Escape');
     await expect(dr).toBeHidden();
@@ -292,6 +295,8 @@ test.describe('<me-drawer>', () => {
     await page.evaluate(() => { const d = document.createElement('me-drawer'); d.id = 'mdr2'; d.setAttribute('side', 'start'); d.setAttribute('open', ''); d.textContent = 'Nav'; document.body.append(d); });
     await expect(page.locator('#mdr2 dialog')).toHaveAttribute('data-side', 'start');
     await expect(page.locator('#mdr2 dialog')).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(Math.round((await page.locator('#mdr2 dialog').boundingBox()).x)).toBe(0);
   });
 });
 
