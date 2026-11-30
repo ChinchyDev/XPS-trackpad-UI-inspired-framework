@@ -11,7 +11,7 @@ test.describe('icon lab', () => {
   test('loads with no script errors and shows the whole set', async ({ page }) => {
     const e = await open(page);
     expect(e).toEqual([]);
-    const n = await page.evaluate(() => document.querySelectorAll('#me-icons symbol').length);
+    const n = await page.evaluate(() => document.querySelectorAll('#me-icons symbol, #me-icons-ext symbol').length);
     await expect(page.locator('#ic-grid .ic-cell')).toHaveCount(n);
     await expect(page.locator('#ladder svg')).toHaveCount(n * 4);
   });

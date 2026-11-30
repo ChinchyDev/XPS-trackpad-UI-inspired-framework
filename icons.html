@@ -36,6 +36,7 @@
   .ic-cell:hover, .ic-cell[aria-pressed="true"] { color: var(--color-text-primary); --ico-l: var(--sig); background: var(--sig-fill); }
   .ic-cell[aria-pressed="true"] { box-shadow: inset calc(-1px * var(--dir)) -1px 0 var(--stroke-divider), inset 0 2px 0 var(--sig); }
   .ic-cell[hidden] { display: none; }
+  .ic-cell.ext > span::after { content: " ·ext"; color: var(--accent-text); }
 
   /* size ladder */
   .ladder { display: grid; grid-template-columns: 96px repeat(4, 1fr); align-items: center; }
@@ -62,6 +63,7 @@
 </head>
 <body class="me">
 <script src="edgelit-icons.js"></script>
+<script src="edgelit-icons-extended.js"></script>
 <main>
 
   <header class="bar">
@@ -220,7 +222,8 @@
 <script src="edgelit.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const ids = () => $$('#me-icons symbol').map(s => s.id.slice(2));
+const ids = () => [...$$('#me-icons symbol'), ...$$('#me-icons-ext symbol')].map(s => s.id.slice(2));
+const extIds = new Set($$('#me-icons-ext symbol').map(s => s.id.slice(2)));
 
 /* ---- theme + density ---- */
 function seg(el, fn) { el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); }); }
@@ -255,7 +258,7 @@ $('#copy-snip').addEventListener('click', async () => { try { await navigator.cl
 /* ---- the set ---- */
 function drawSet() {
   const names = ids(); $('#set-n').textContent = names.length + ' icons';
-  $('#ic-grid').innerHTML = names.map(n => '<button class="ic-cell" data-id="' + n + '" aria-pressed="false" aria-label="' + n + '">' + svgFor(n, 'lg') + '<span>' + n + '</span></button>').join('');
+  $('#ic-grid').innerHTML = names.map(n => '<button class="ic-cell' + (extIds.has(n) ? ' ext' : '') + '" data-id="' + n + '" aria-pressed="false" aria-label="' + n + '">' + svgFor(n, 'lg') + '<span>' + n + '</span></button>').join('');
 }
 $('#ic-grid').addEventListener('click', e => { const c = e.target.closest('.ic-cell'); if (!c) return; pg.icon = c.dataset.id; $('#pg-icon').value = pg.icon; renderPg(); $('#zoom').scrollIntoView({ block: 'nearest' }); });
 $('#set-q').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('.ic-cell').forEach(c => c.hidden = q && !c.dataset.id.includes(q)); });

@@ -20,7 +20,7 @@ test.describe('kit contents', () => {
   test('DESIGN.md lists every token from the live tokens and every sprite icon', () => {
     const d = kit('DESIGN.md'), css = read('dist/tokens.css');
     for (const m of css.matchAll(/^\s*(--[a-z0-9-]+):/gm)) if (!/-rgb$/.test(m[1])) expect(d, m[1]).toContain('`' + m[1] + '`');
-    for (const m of read('icons/sprite.svg').matchAll(/id="i-([a-z0-9-]+)"/g)) expect(d, m[1]).toContain('`' + m[1] + '`');
+    for (const f of ['icons/sprite.svg', 'icons/sprite-extended.svg']) for (const m of read(f).matchAll(/id="i-([a-z0-9-]+)"/g)) expect(d, m[1]).toContain('`' + m[1] + '`');
   });
   test('every me- class and ME.* helper the guide names really exists (the guide cannot rot)', () => {
     const d = kit('DESIGN.md'), css = read('edgelit.css'), js = read('edgelit.js');

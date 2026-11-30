@@ -350,7 +350,7 @@ Destructive confirmation: `data-signal="err" data-lit="t r l"`, title with `.me-
 
 **Custom elements** (`edgelit-elements.js`): `<me-icon name="plus" size="lg" flip label="Add">`, `<me-chart>`, `<me-scroll>`, `<me-date label name value min max time>`, `<me-combobox label name options multi custom value>`, `<me-switch label name checked>`. Light DOM; real inputs are inside, so forms and screen readers just work.
 
-**Icons** (`icons/sprite.svg`, injected by `edgelit-icons.js`): `overview`, `beds`, `telemetry`, `components`, `irrigation`, `tasks`, `users`, `collapse`, `settings`, `docs`, `help`, `plus`, `minus`, `close`, `check`, `search`, `filter`, `menu`, `more`, `edit`, `copy`, `trash`, `save`, `refresh`, `upload`, `download`, `link`, `play`, `pause`, `chevron-down`, `chevron-up`, `chevron-left`, `chevron-right`, `arrow-up`, `arrow-down`, `info`, `warning`, `bell`, `lock`, `eye`, `calendar`, `clock`, `sun`, `moon`, `leaf`, `thermometer`.
+**Icons** (`icons/sprite.svg` + `icons/sprite-extended.svg`, injected by `edgelit-icons.js` / `edgelit-icons-extended.js`): `overview`, `beds`, `telemetry`, `components`, `irrigation`, `tasks`, `users`, `collapse`, `settings`, `docs`, `help`, `plus`, `minus`, `close`, `check`, `search`, `filter`, `menu`, `more`, `edit`, `copy`, `trash`, `save`, `refresh`, `upload`, `download`, `link`, `play`, `pause`, `chevron-down`, `chevron-up`, `chevron-left`, `chevron-right`, `arrow-up`, `arrow-down`, `info`, `warning`, `bell`, `lock`, `eye`, `calendar`, `clock`, `sun`, `moon`, `leaf`, `thermometer`. Extended set (requires `edgelit-icons-extended.js`): `cart`, `bag`, `tag`, `receipt`, `box`, `truck`, `star`, `heart`, `percent`, `credit-card`, `cash`, `wallet`, `chart-column`, `chart-line`, `chart-bars`, `trend-up`, `trend-down`, `pulse`, `signal-bars`, `battery`, `home`, `grid`, `list`, `external`, `send`, `inbox`, `layers`, `panel-left`, `compass`, `map-pin`, `check-badge`, `x-badge`, `eye-off`, `user`, `log-out`, `log-in`, `share`, `bookmark`, `flag`, `gift`, `printer`, `image`, `camera`, `music`, `volume`, `mic`, `award`, `crown`, `archive`, `shield`, `sort`, `code`, `bug`, `database`, `zap`, `snowflake`, `expand`.
 Use `<svg class="me-ico" aria-hidden="true"><use href="#i-NAME"/></svg>`; sizes `me-ico--sm` (12) `--lg` (20) `--xl` (24). Need a new icon? Follow rule 15 exactly: 16px grid, 1.25 stroke, straight segments, one lit segment (`--ico-l`). Do not substitute an icon pack.
 
 ## 8. Page recipes
@@ -410,6 +410,7 @@ edgelit.css           the framework (layered)  + dist/ fonts/ (its imports; keep
 edgelit.js            optional behaviour (ME.*)
 edgelit-elements.js   optional custom elements (<me-*>)
 edgelit-icons.js      icon sprite injector     + icons/sprite.svg (source)
+edgelit-icons-extended.js  optional extended icon set + icons/sprite-extended.svg
 tailwind.preset.js     Tailwind preset from the tokens
 examples/starter.html  a complete working page to copy from
 LICENSE-FONTS.md       licence notes for the bundled fonts

@@ -6,7 +6,7 @@ const fs = require('fs'); const path = require('path');
 const root = path.resolve(__dirname, '..'), out = path.join(root, 'agent-kit');
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'icons/sprite.svg',
+const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'edgelit-icons-extended.js', 'icons/sprite.svg', 'icons/sprite-extended.svg',
   'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/tailwind.preset.js',
   'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2',
   'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt'];
@@ -31,7 +31,8 @@ function tokensSection() {
   return [table('Core (both themes)', core), table('Dark theme', theme('dark'), '(`data-theme="dark"`, the default)'), table('Light theme', theme('light'), '(`data-theme="light"`)')].join('\n');
 }
 function iconsList() {
-  return [...rd('icons/sprite.svg').matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => '`' + m[1] + '`').join(', ');
+  const names = f => [...rd(f).matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => '`' + m[1] + '`').join(', ');
+  return names('icons/sprite.svg') + '. Extended set (requires `edgelit-icons-extended.js`): ' + names('icons/sprite-extended.svg');
 }
 
 const FONT_FILES = f => f.startsWith('fonts/');

@@ -13,4 +13,4 @@ Both are licensed under the SIL Open Font License 1.1 (https://openfontlicense.o
 
 ## Icons
 
-The 46 icons in `edgelit-icons.js` were drawn for this project and are covered by the same terms as EdgeLit.
+The icons in `edgelit-icons.js` and `edgelit-icons-extended.js` were drawn for this project and are covered by the same terms as EdgeLit.

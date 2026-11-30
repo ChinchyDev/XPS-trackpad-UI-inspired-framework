@@ -61,7 +61,7 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 |---|---|
 | `edgelit.css` | The whole framework, in cascade layers |
 | `edgelit.js`, `edgelit-elements.js` | Optional behaviour and `<me-*>` custom elements |
-| `edgelit-icons.js`, `icons/` | The 46-icon sprite |
+| `edgelit-icons.js`, `edgelit-icons-extended.js`, `icons/` | The icon sprites: 46 core + 57 extended |
 | `tokens/`, `dist/` | Design tokens (W3C format) and the generated CSS, JS and JSON |
 | `fonts/` | Self-hosted Jost and Cormorant Garamond (SIL Open Font License, see `fonts/OFL-*.txt`) |
 | `agent-kit/` | A self-contained folder with `DESIGN.md`, the framework and a starter. Point an AI agent at it |

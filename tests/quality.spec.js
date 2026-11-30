@@ -14,6 +14,7 @@ test.describe('performance budget', () => {
     expect(gz(read('edgelit.js'))).toBeLessThan(20 * 1024);
     expect(gz(read('edgelit-elements.js'))).toBeLessThan(6 * 1024);
     expect(gz(read('edgelit-icons.js'))).toBeLessThan(4 * 1024);
+    expect(gz(read('edgelit-icons-extended.js'))).toBeLessThan(4 * 1024);
   });
   test('core components need no JavaScript: with scripts blocked the starter keeps its buttons, fields, table, alert and badges styled', async ({ page }) => {
     await page.route('**/*.js', r => r.abort());

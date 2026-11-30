@@ -40,6 +40,7 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `edgelit.js` | Optional behaviour: charts, date picker, combobox, palette, upload, tree, toolbar, wizard, scrollbars |
 | `edgelit-elements.js` | Optional custom elements: `<me-icon> <me-chart> <me-date> <me-combobox> <me-switch> <me-scroll>` |
 | `edgelit-icons.js` | The 46-icon sprite (inline, works from `file://`) |
+| `edgelit-icons-extended.js` | Optional extended icon set: commerce, analytics, navigation glyphs |
 | `dist/` | Design tokens (CSS, JS) and a `color-mix()` fallback for older browsers |
 | `tokens.json`, `tailwind.preset.js` | The same tokens as JSON, and a Tailwind preset |
 | `examples/` | `starter.html`, `garden.html`, `dashboard.html` |

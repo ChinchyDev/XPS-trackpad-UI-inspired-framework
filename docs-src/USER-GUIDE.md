@@ -128,6 +128,8 @@ For a destructive confirmation use `data-signal="err" data-lit="t r l"` and put 
 
 Icon-only buttons must have an `aria-label`. Sizes: `me-ico--sm` / default / `--lg` / `--xl`. The list of names is in `DESIGN.md`. Or in JS: `ME.icon('plus', 'lg')`. Or in HTML: `<me-icon name="plus" size="lg">`.
 
+A second optional sprite, `edgelit-icons-extended.js`, adds 57 commerce, analytics and navigation glyphs (`cart`, `chart-line`, `home`, `user`…). Load it right after `edgelit-icons.js`; it works standalone too, but the core set is the one every example assumes.
+
 ## 7. The JavaScript helpers (all optional)
 
 ```js
