@@ -28,7 +28,9 @@ test.describe('package contents', () => {
     expect(css).not.toMatch(/@import url\("https:\/\/fonts\.googleapis\.com/);
   });
   test('docs, notice and licence are there and nothing is called monoedge any more', () => {
-    for (const f of ['README.md', 'DESIGN.md', 'docs/USER-GUIDE.md', 'docs/HOW-IT-WORKS.md', 'NOTICE.md', 'LICENSE.txt', 'sri-hashes.json', 'examples/starter.html', 'examples/garden.html', 'examples/dashboard.html']) expect(fs.existsSync(path.join(pkg, f)), f).toBe(true);
+    for (const f of ['README.md', 'DESIGN.md', 'docs/USER-GUIDE.md', 'docs/HOW-IT-WORKS.md', 'NOTICE.md', 'LICENSE.txt', 'sri-hashes.json', 'examples/starter.html', 'examples/garden.html', 'examples/dashboard.html', 'examples/saas-admin/index.html']) expect(fs.existsSync(path.join(pkg, f)), f).toBe(true);
+    // zip subset (plan 2.0e E6): the other samples stay repo-only
+    for (const absent of ['examples/docs-site', 'examples/landing', 'examples/rtl', 'docs/BACKEND.md']) expect(fs.existsSync(path.join(pkg, absent)), absent).toBe(false);
     for (const f of walk(pkg).filter(f => /\.(md|txt|html|css|js|json)$/.test(f))) expect(fs.readFileSync(f, 'utf8'), path.relative(pkg, f)).not.toMatch(/monoedge/i);
     const design = fs.readFileSync(path.join(pkg, 'DESIGN.md'), 'utf8');
     expect(design).toMatch(/Google Fonts/);
@@ -41,6 +43,11 @@ test.describe('package contents', () => {
     for (const e of ['starter', 'garden', 'dashboard']) {
       const h = fs.readFileSync(path.join(pkg, 'examples', e + '.html'), 'utf8');
       for (const m of h.matchAll(/(?:href|src)="(\.\.\/[^"#]+)"/g)) expect(fs.existsSync(path.join(pkg, 'examples', m[1])), `${e}: ${m[1]}`).toBe(true);
+    }
+    // the shipped sample is one level deeper: examples/saas-admin/index.html -> ../../edgelit.*
+    {
+      const dir = path.join(pkg, 'examples', 'saas-admin'), h = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+      for (const m of h.matchAll(/(?:href|src)="(\.\.\/[^"#]+)"/g)) expect(fs.existsSync(path.join(dir, m[1])), `saas-admin: ${m[1]}`).toBe(true);
     }
   });
   test('SRI hashes are present and valid', () => {
@@ -80,6 +87,18 @@ test.describe('the unzipped examples work', () => {
       expect(s.font.length).toBeGreaterThan(5);
     });
   }
+  test('examples/saas-admin/ loads from the package with no errors, with and without the network', async ({ page }) => {
+    const errs = [], missing = [];
+    page.on('pageerror', e => errs.push(e.message));
+    page.on('requestfailed', r => { if (r.url().startsWith('file:')) missing.push(r.url()); });
+    await page.route(/googleapis|gstatic/, r => r.abort());
+    await page.goto(pathToFileURL(path.join(pkg, 'examples', 'saas-admin', 'index.html')).href);
+    await page.waitForTimeout(700);
+    expect(errs).toEqual([]); expect(missing).toEqual([]);
+    const st = await page.evaluate(() => ({ cls: document.body.classList.contains('me'), bg: getComputedStyle(document.body).backgroundColor }));
+    expect(st.cls).toBe(true);
+    expect(st.bg).not.toBe('rgba(0, 0, 0, 0)');   // the canvas token resolved — exact shade depends on the remembered theme
+  });
   test('the fallback fonts keep the layout usable (offline starter has no horizontal overflow)', async ({ page }) => {
     await page.route(/googleapis|gstatic/, r => r.abort());
     await page.goto(pathToFileURL(path.join(pkg, 'examples', 'starter.html')).href);

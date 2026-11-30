@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark" data-edgelit-themes="dark light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdgeLit — RTL showcase</title>
+<link rel="stylesheet" href="../../edgelit.css">
+<style>
+  /* Page layout only. EdgeLit uses logical properties throughout: dir="rtl" flips
+     padding, borders, gradients and icon strokes with no overrides. */
+  body { margin: 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 32px; }
+  .brand { font: 600 18px/22px var(--font-display); letter-spacing: .18em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .panel-pad { padding: 24px; }
+  .me-title { margin: 0 0 8px; }
+  .demo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .fields { display: flex; flex-direction: column; gap: 14px; }
+  .ltr-note { direction: ltr; text-align: left; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="me">
+<script src="../../edgelit-icons.js"></script>
+<script src="../../edgelit-icons-extended.js"></script>
+
+<div class="wrap">
+  <div class="head">
+    <div class="brand">Edge<i style="font-style:normal;color:var(--accent-text)">Lit</i> — RTL</div>
+    <div class="me-row">
+      <div class="me-segmented" id="seg-theme" role="group" aria-label="السمة"><button data-v="dark" aria-pressed="true">داكن</button><button data-v="light" aria-pressed="false">فاتح</button></div>
+      <button class="me-btn me-btn--ghost" id="dir-toggle" aria-pressed="true">LTR</button>
+    </div>
+  </div>
+
+  <div class="me-alert" data-signal="info" role="status" style="margin-bottom:24px"><span class="me-glyph">i</span><div><div class="me-alert-title">دعم كاملة للـ RTL</div>كل الخصائص المنطقية تنعكس تلقائيًا — الحشو والحدود والتدرجات والاتجاه.</div></div>
+
+  <div class="grid2">
+    <div class="me-panel panel-pad">
+      <div class="me-title">الأزرار والعناصر</div>
+      <p class="me-dim">أزرار، شارات، ومؤشر تقدم — كلها تنعكس بشكل صحيح.</p>
+      <div class="demo-row">
+        <button class="me-btn me-btn--primary"><svg class="me-ico" aria-hidden="true"><use href="#i-plus"/></svg> مشروع جديد</button>
+        <button class="me-btn"><svg class="me-ico" aria-hidden="true"><use href="#i-download"/></svg> تنزيل</button>
+        <button class="me-btn me-btn--ghost"><svg class="me-ico" aria-hidden="true"><use href="#i-trash"/></svg> حذف</button>
+      </div>
+      <div class="demo-row">
+        <span class="me-badge" data-signal="ok">نشط</span>
+        <span class="me-badge" data-signal="warn">قيد المراجعة</span>
+        <span class="me-badge">مسودة</span>
+        <span class="me-dot me-dot--pulse" data-signal="ok"></span><span class="me-label">متصل</span>
+      </div>
+      <div class="demo-row">
+        <div class="me-anchor" style="flex:1"><input placeholder="ابحث في المشاريع…" aria-label="بحث"></div>
+      </div>
+      <div class="demo-row">
+        <me-combobox label="الحالة" options='["الكل","نشط","متوقف","مؤرشف"]' value="الكل"></me-combobox>
+      </div>
+    </div>
+
+    <div class="me-panel panel-pad">
+      <div class="me-title">النماذج والجداول</div>
+      <p class="me-dim">الحقول والتبديلات — الانحياز التلقائي للحواف صحيح في الاتجاهين.</p>
+      <div class="fields">
+        <div class="me-field"><label class="me-label" for="r-name">اسم المشروع</label><div class="me-anchor"><input id="r-name" value="مشروع أطلس"></div></div>
+        <div class="me-field"><label class="me-label" for="r-mail">البريد الإلكتروني</label><div class="me-anchor"><input id="r-mail" dir="ltr" style="text-align:left" value="ops@example.com"></div></div>
+      </div>
+      <div class="demo-row" style="margin-top:16px">
+        <me-switch name="r1" label="الإشعارات عبر البريد" checked></me-switch>
+        <me-switch name="r2" label="تقارير أسبوعية"></me-switch>
+      </div>
+      <div class="demo-row">
+        <div class="me-segmented" role="group" aria-label="العرض"><button aria-pressed="true">شبكة</button><button aria-pressed="false">قائمة</button><button aria-pressed="false">كانبان</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="me-panel panel-pad" style="margin-top:20px">
+    <div class="me-title">شريط التقدم والأيقونات</div>
+    <p class="me-dim">أشرطة التقدم تتدفق من اليمين لليسار، والأيقونات تعكس مقاطعها المضيئة.</p>
+    <div class="demo-row" style="flex-direction:column;align-items:stretch;gap:12px">
+      <div><div class="me-row" style="justify-content:space-between"><span class="me-dim">اكتمل</span><span class="me-dim">72%</span></div><div class="me-bars" style="margin-top:6px"><i style="width:72%"></i></div></div>
+      <div><div class="me-row" style="justify-content:space-between"><span class="me-dim">قيد التنفيذ</span><span class="me-dim">41%</span></div><div class="me-bars" style="margin-top:6px"><i style="width:41%;background:var(--warn)"></i></div></div>
+      <div class="demo-row" style="justify-content:center;gap:24px;padding-top:8px">
+        <svg class="me-ico me-ico--xl" aria-hidden="true"><use href="#i-trend-up"/></svg>
+        <svg class="me-ico me-ico--xl" aria-hidden="true"><use href="#i-send"/></svg>
+        <svg class="me-ico me-ico--xl" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        <svg class="me-ico me-ico--xl" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../edgelit.js"></script>
+<script>
+document.getElementById('seg-theme').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#seg-theme button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  ME.theme.set(b.dataset.v);
+});
+document.getElementById('seg-theme').querySelector(`[data-v="${ME.theme.get()}"]`)?.setAttribute('aria-pressed', 'true');
+/* toggle dir to prove nothing breaks in LTR either */
+document.getElementById('dir-toggle').addEventListener('click', function () {
+  const rtl = document.documentElement.dir === 'rtl';
+  document.documentElement.dir = rtl ? 'ltr' : 'rtl';
+  document.documentElement.lang = rtl ? 'en' : 'ar';
+  this.textContent = rtl ? 'RTL' : 'LTR';
+  this.setAttribute('aria-pressed', String(rtl));
+});
+</script>
+</body>
+</html>

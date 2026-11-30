@@ -9,6 +9,7 @@ Plain CSS and JavaScript. No build step, no dependencies, no framework required.
 1. Unzip this folder anywhere.
 2. Open `examples/starter.html` in a browser (a small page that shows the basics).
 3. Open `examples/garden.html` for the full demo app (sign in with `admin@plotline.io` / `garden`), and `examples/dashboard.html` for a dashboard.
+4. Open `examples/saas-admin/` — a workspace admin that exercises every component, element and preset in one page.
 
 ## Use it in your own page
 
@@ -45,7 +46,7 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `edgelit-icons-extended.js` | Optional extended icon set: commerce, analytics, navigation glyphs |
 | `dist/` | Design tokens (CSS, JS) and a `color-mix()` fallback for older browsers |
 | `tokens.json`, `tailwind.preset.js` | The same tokens as JSON, and a Tailwind preset |
-| `examples/` | `starter.html`, `garden.html`, `dashboard.html` |
+| `examples/` | `starter.html`, `garden.html`, `dashboard.html`, plus the `saas-admin/` sample |
 | `docs/USER-GUIDE.md` | How to build with it, step by step |
 | `docs/HOW-IT-WORKS.md` | The ideas and the architecture |
 | `DESIGN.md` | The full design specification (the rules, every token, every component). It is also written so you can hand it to an AI agent: *"Read DESIGN.md, then build X in the EdgeLit style."* |

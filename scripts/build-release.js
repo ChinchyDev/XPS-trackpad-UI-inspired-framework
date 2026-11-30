@@ -31,6 +31,11 @@ try {
   // demos live in examples/, so their local asset links point one level up
   const up = h => h.replace(/(href|src)="(edgelit[^"]*\.(?:css|js))"/g, '$1="../$2"');
   for (const d of ['garden.html', 'dashboard.html']) files.set('examples/' + d, up(fs.readFileSync(path.join(root, d), 'utf8')));
+  // shipped sample: samples/saas-admin/… -> examples/saas-admin/… — same depth, so its ../../edgelit.* links just work.
+  // The other samples stay repo-only (plan 2.0e E6: subset — saas-admin is the flagship per KB).
+  const saasDir = path.join(root, 'samples', 'saas-admin');
+  for (const f of fs.readdirSync(saasDir)) if (/\.(html|css|js|json|md)$/i.test(f))
+    files.set(`examples/saas-admin/${f}`, fs.readFileSync(path.join(saasDir, f)));
 
   fs.rmSync(outDir, { recursive: true, force: true });
   for (const [f, buf] of files) { const p = path.join(pkgDir, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, buf); }

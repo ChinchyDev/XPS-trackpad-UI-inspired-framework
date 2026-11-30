@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-edgelit-themes="dark light midnight paper contrast">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdgeLit docs — Components</title>
+<link rel="stylesheet" href="../../edgelit.css">
+<style>
+  /* Page layout only. Controls, states and light effects all come from edgelit.css. */
+  body { margin: 0; min-height: 100vh; }
+  [hidden] { display: none !important; }
+  .docs { display: grid; grid-template-columns: 240px minmax(0,1fr) 200px; min-height: 100vh; }
+  .docs-nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 20px 16px; border-inline-end: 1px solid var(--stroke-divider); background: var(--color-panel); }
+  .docs-nav .me-label { padding: 0 8px 8px; display: block; }
+  .docs-nav a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--radius-soft); color: var(--color-text-muted); text-decoration: none; font-size: 13.5px; }
+  .docs-nav a:hover { background: var(--sig-fill); color: var(--color-text-primary); }
+  .docs-nav a[aria-current] { color: var(--sig-text); background: var(--sig-fill); }
+  .docs-nav .me-ico { width: 14px; height: 14px; }
+  .docs-nav .sub { padding-inline-start: 22px; font-size: 12.5px; }
+  .docs-main { padding: 32px 40px 80px; max-width: 760px; }
+  .docs-toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 32px 20px; }
+  .docs-toc .me-label { padding: 0 0 10px; display: block; }
+  .docs-toc a { display: block; padding: 4px 0 4px 12px; border-inline-start: 2px solid var(--stroke-divider); color: var(--color-text-dim); text-decoration: none; font-size: 12.5px; }
+  .docs-toc a:hover { color: var(--color-text-primary); border-color: var(--sig); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px; height: 52px; background: var(--color-surface); border-bottom: 1px solid var(--stroke-divider); grid-column: 1 / -1; }
+  .brand { font: 600 16px/20px var(--font-display); letter-spacing: .18em; text-transform: uppercase; text-decoration: none; color: var(--color-text-primary); }
+  .brand i { font-style: normal; color: var(--accent-text); }
+  .search { width: 280px; }
+  .article h1 { font: 600 34px/40px var(--font-display); margin: 0 0 8px; }
+  .article h2 { font: 600 22px/28px var(--font-display); margin: 36px 0 12px; padding-top: 8px; border-top: 1px solid var(--stroke-divider); }
+  .article h3 { font: 600 16px/22px var(--font-ui); margin: 24px 0 8px; }
+  .article p, .article li { color: var(--color-text-muted); font-size: 14.5px; line-height: 1.65; }
+  .article p { margin: 0 0 14px; }
+  .article ul, .article ol { padding-inline-start: 20px; margin: 0 0 14px; }
+  .article code { font-family: var(--font-mono); font-size: .88em; background: var(--sig-fill); color: var(--sig-text); padding: 1px 5px; border-radius: var(--radius-micro); }
+  pre.code { background: var(--color-panel); border: 1px solid var(--stroke-divider); border-radius: var(--radius-micro); padding: 16px; overflow-x: auto; margin: 0 0 16px; }
+  pre.code code { background: none; color: var(--color-text-primary); padding: 0; font-size: 12.5px; line-height: 1.6; }
+  .demo { border: 1px dashed var(--stroke-divider-hover); border-radius: var(--radius-micro); padding: 20px; margin: 0 0 20px; background: var(--color-surface); }
+  .demo .me-label { display: block; margin-bottom: 12px; }
+  .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--stroke-divider); }
+  .pager a { color: var(--color-text-muted); text-decoration: none; font-size: 13.5px; }
+  .pager a:hover { color: var(--sig-text); }
+  .pager .dir { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--color-text-dim); }
+  @media (max-width: 1100px) { .docs-toc { display: none; } .docs { grid-template-columns: 240px 1fr; } }
+  @media (max-width: 760px) {
+    .docs { grid-template-columns: 1fr; }
+    .docs-nav { position: static; height: auto; border-inline-end: 0; border-bottom: 1px solid var(--stroke-divider); display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px; }
+    .docs-nav .me-label, .docs-nav .sub { display: none; }
+    .docs-nav a { white-space: nowrap; }
+    .docs-main { padding: 20px 16px 60px; }
+    .search { display: none; }
+  }
+</style>
+</head>
+<body class="me">
+<script src="../../edgelit-icons.js"></script>
+<script src="../../edgelit-icons-extended.js"></script>
+
+<header class="topbar">
+  <a class="brand" href="#">Edge<i>Lit</i> docs</a>
+  <div class="me-row">
+    <div class="me-anchor search"><input id="q" placeholder="Search docs…" aria-label="Search docs"><span class="me-kbd">/</span></div>
+    <div class="me-segmented" id="seg-theme" role="group" aria-label="Theme"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light" aria-pressed="false">Light</button></div>
+    <button class="me-btn me-btn--ghost me-btn--icon" aria-label="GitHub"><svg class="me-ico" aria-hidden="true"><use href="#i-external"/></svg></button>
+  </div>
+</header>
+
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+    <span class="me-label">Getting started</span>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-home"/></svg>Introduction</a>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-download"/></svg>Install</a>
+    <a href="#" aria-current="page"><svg class="me-ico" aria-hidden="true"><use href="#i-components"/></svg>Components</a>
+    <a href="#" class="sub">Buttons</a>
+    <a href="#" class="sub">Fields &amp; forms</a>
+    <a href="#" class="sub">Data display</a>
+    <a href="#" class="sub">Overlays</a>
+    <span class="me-label" style="margin-top:16px">Guides</span>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-sun"/></svg>Theming</a>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-zap"/></svg>Presets</a>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-database"/></svg>Backend</a>
+    <span class="me-label" style="margin-top:16px">Reference</span>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-code"/></svg>ME API</a>
+    <a href="#"><svg class="me-ico" aria-hidden="true"><use href="#i-telemetry"/></svg>Tokens</a>
+  </nav>
+
+  <main class="docs-main article">
+    <div class="me-crumbs" aria-label="Breadcrumb" style="margin-bottom:16px"><a href="#">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Components</span></div>
+    <h1>Components</h1>
+    <p class="me-dim">Every EdgeLit component is plain HTML and CSS. No build step, no framework — drop the files in and start marking up.</p>
+
+    <h2 id="buttons">Buttons</h2>
+    <p>Buttons come in four weights. The primary action gets <code>me-btn--primary</code>; everything else stays quiet.</p>
+    <div class="demo"><span class="me-label">Demo — hover, press and focus states are built in</span>
+      <div class="me-btn-group"><button class="me-btn me-btn--primary">Save changes</button><button class="me-btn">Cancel</button><button class="me-btn me-btn--ghost">Learn more</button><button class="me-btn me-btn--danger">Delete</button></div>
+    </div>
+    <pre class="code"><code>&lt;button class="me-btn me-btn--primary"&gt;Save&lt;/button&gt;
+&lt;button class="me-btn me-btn--ghost"&gt;Cancel&lt;/button&gt;</code></pre>
+
+    <h2 id="fields">Fields &amp; forms</h2>
+    <p>Wrap inputs in <code>.me-field</code> with a <code>.me-label</code> and an <code>.me-anchor</code>. Validation is opt-in through <code>ME.validate</code>.</p>
+    <div class="demo"><span class="me-label">Demo — try submitting empty</span>
+      <form id="demo-form" novalidate style="max-width:380px">
+        <div class="me-field"><label class="me-label" for="d-name">Project name</label><div class="me-anchor"><input id="d-name" name="name"></div><span class="me-error-msg"></span></div>
+        <div class="me-field"><label class="me-label" for="d-mail">Owner email</label><div class="me-anchor"><input id="d-mail" name="mail" type="email"></div><span class="me-error-msg"></span></div>
+        <button class="me-btn me-btn--primary" type="submit">Create</button>
+      </form>
+    </div>
+    <pre class="code"><code>const v = ME.validate.form(form, {
+  name: { required: true, min: 3 },
+  mail: { required: true, pattern: '^[^@]+@[^@]+$' },
+});
+form.addEventListener('submit', e =&gt; {
+  e.preventDefault();
+  if (v.check()) save();
+});</code></pre>
+
+    <h2 id="data">Data display</h2>
+    <p><code>&lt;me-data-table sortable filterable&gt;</code> upgrades a plain <code>.me-table</code> with sorting and search while keeping a real table for assistive tech.</p>
+    <div class="demo"><span class="me-label">Demo — click a header, type in the filter</span>
+      <me-data-table label="Demo rows" sortable filterable>
+        <table class="me-table"><thead><tr><th scope="col" data-sort="str">Item</th><th scope="col" data-sort="str">Owner</th><th class="num" scope="col" data-sort="num">Count</th></tr></thead>
+        <tbody><tr><td>Widgets</td><td>Ada</td><td class="num">12</td></tr><tr><td>Gadgets</td><td>Riley</td><td class="num">4</td></tr><tr><td>Sprockets</td><td>Jonas</td><td class="num">27</td></tr></tbody></table>
+      </me-data-table>
+    </div>
+
+    <h2 id="overlays">Overlays</h2>
+    <p><code>&lt;me-dialog&gt;</code> for modal work, <code>&lt;me-drawer&gt;</code> for edge-docked panels like filters. Both trap focus and return it on close.</p>
+    <div class="demo"><span class="me-label">Demo</span>
+      <div class="me-btn-group">
+        <button class="me-btn" id="d-dlg">Open dialog</button>
+        <button class="me-btn" id="d-drw">Open drawer</button>
+        <button class="me-btn me-btn--ghost" id="d-toast">Fire a toast</button>
+      </div>
+    </div>
+    <pre class="code"><code>&lt;me-dialog label="Confirm" lit="t"&gt;
+  &lt;p&gt;Delete this project?&lt;/p&gt;
+  &lt;span slot="footer"&gt;
+    &lt;button data-c="r"&gt;Cancel&lt;/button&gt;
+    &lt;button data-c="l" class="me-btn--danger"&gt;Delete&lt;/button&gt;
+  &lt;/span&gt;
+&lt;/me-dialog&gt;
+&lt;script&gt;document.querySelector('me-dialog').showModal()&lt;/script&gt;</code></pre>
+
+    <div class="pager">
+      <a href="#"><span class="dir">← Previous</span>Install</a>
+      <a href="#" style="text-align:end"><span class="dir">Next →</span>Theming</a>
+    </div>
+  </main>
+
+  <aside class="docs-toc" aria-label="On this page">
+    <span class="me-label">On this page</span>
+    <a href="#buttons">Buttons</a>
+    <a href="#fields">Fields &amp; forms</a>
+    <a href="#data">Data display</a>
+    <a href="#overlays">Overlays</a>
+  </aside>
+</div>
+
+<me-dialog id="doc-dlg" label="Confirm action" lit="t">
+  <p style="margin:0;color:var(--color-text-muted)">This is a live <code>&lt;me-dialog&gt;</code>. Escape or the close button dismisses it; focus returns to the button that opened it.</p>
+  <span slot="footer"><button type="button" class="me-btn" data-c="r">Close</button></span>
+</me-dialog>
+<me-drawer id="doc-drw" label="Page filters" side="end">
+  <div class="me-stack" style="gap:14px">
+    <me-switch name="ex" label="Show examples" checked></me-switch>
+    <me-switch name="ex2" label="Compact code blocks"></me-switch>
+    <div class="me-row" style="justify-content:flex-end"><button class="me-btn me-btn--primary" id="drw-ok">Done</button></div>
+  </div>
+</me-drawer>
+
+<script src="../../edgelit.js"></script>
+<script src="../../edgelit-elements.js"></script>
+<script>
+/* theme segmented (dark/light only on the docs site) */
+document.getElementById('seg-theme').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#seg-theme button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  ME.theme.set(b.dataset.v);
+});
+document.getElementById('seg-theme').querySelector(`[data-v="${ME.theme.get()}"]`)?.setAttribute('aria-pressed', 'true');
+
+/* live demos */
+const v = ME.validate.form(document.getElementById('demo-form'), {
+  name: { required: true, min: 3, message: 'At least 3 characters' },
+  mail: { required: true, pattern: '^[^@]+@[^@]+$', message: 'Needs an @' },
+});
+document.getElementById('demo-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (v.check()) ME.toast('Demo form valid — nothing was saved.', { signal: 'ok' });
+});
+document.getElementById('d-dlg').addEventListener('click', () => document.getElementById('doc-dlg').showModal());
+document.getElementById('d-drw').addEventListener('click', () => document.getElementById('doc-drw').show());
+document.getElementById('drw-ok').addEventListener('click', () => document.getElementById('doc-drw').close());
+document.getElementById('d-toast').addEventListener('click', () => ME.toast('Copied install command.', { signal: 'ok', action: { label: 'Undo', run: () => ME.toast('Undone (demo).', { ms: 1400 }) } }));
+
+/* "/" focuses search */
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); document.getElementById('q').focus(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-edgelit-themes="dark light midnight paper contrast">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian — Workspace admin</title>
+<link rel="stylesheet" href="../../edgelit.css">
+<style>
+  /* Page layout only. Controls, states and light effects all come from edgelit.css. */
+  body { margin: 0; min-height: 100vh; }
+  [hidden] { display: none !important; }
+  #app { min-height: 100vh; display: grid; grid-template-columns: 232px 1fr; }
+  #app { transition: grid-template-columns .45s var(--ease); }
+  .me-side { position: sticky; top: 0; height: 100vh; }
+  .me-side .me-side-txt { white-space: nowrap; }
+  .me-side .me-rail > button { letter-spacing: .06em; gap: 10px; }
+  #app[data-min] { grid-template-columns: 64px 1fr; }
+  .side-brand { display: flex; align-items: center; gap: 12px; padding: 4px 2px 8px; }
+  .brand-mark { position: relative; flex: none; width: 24px; height: 24px; box-shadow: inset 0 0 0 1px var(--stroke-divider-hover); }
+  .brand-mark::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; top: 0; height: 2px; background: linear-gradient(calc(90deg * var(--dir)), transparent, var(--accent) 25%, var(--accent) 75%, transparent); filter: drop-shadow(0 0 calc(4px * var(--glow-strength)) var(--accent)); }
+  .brand-mark::after { content: ""; position: absolute; inset-inline-start: 7px; inset-inline-end: 7px; top: 7px; bottom: 7px; border-inline-start: 2px solid var(--accent-text); border-bottom: 2px solid var(--accent-text); }
+  .brand { font: 600 18px/22px var(--font-display); letter-spacing: .18em; text-transform: uppercase; }
+  .brand i { font-style: normal; color: var(--accent-text); }
+  .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+  .side-status { padding: 0 2px; }
+  .me-side .me-rail[data-h] > button { flex: 1; justify-content: center; padding: 9px 0; font-size: 11px; }
+  #side[data-min] .brand, #side[data-min] .side-status-t { display: none; }
+  #side[data-min] .side-brand { justify-content: center; padding-inline: 0; }
+  #side[data-min] .side-status { justify-content: center; }
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 24px; min-height: 52px; background: var(--color-surface); border-bottom: 1px solid var(--stroke-divider); flex-wrap: wrap; }
+  .content { padding: 24px; display: flex; flex-direction: column; gap: 24px; max-width: 1240px; width: 100%; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+  .menu-wrap { position: relative; }
+  .search { width: 220px; }
+  .preset-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 24px; background: var(--color-panel); border-bottom: 1px solid var(--stroke-divider); }
+  .preset-bar .me-label { flex: none; }
+  .preset-bar .me-segmented { flex-wrap: wrap; }
+  .table-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .table-toolbar .me-anchor { flex: 1; min-width: 200px; max-width: 340px; }
+  .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .plan { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .plan .me-title { font-size: 18px; }
+  .plan ul { margin: 0; padding-inline-start: 18px; color: var(--color-text-muted); font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .activity { display: flex; flex-direction: column; }
+  .act { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--stroke-divider); }
+  .act:last-child { border-bottom: 0; }
+  .act .me-ico { color: var(--color-text-dim); flex: none; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  @media (max-width: 900px) {
+    #app { grid-template-columns: 1fr; }
+    .me-side { position: static; height: auto; flex-direction: row; overflow-x: auto; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--stroke-divider); }
+    .me-side-set { flex: none; }
+    .me-side-set > .me-label, .side-brand, .side-foot { display: none; }
+    #app[data-min] { grid-template-columns: 1fr; }
+    .two { grid-template-columns: 1fr; }
+    .content { padding: 16px; }
+    .topbar, .preset-bar { padding-inline: 16px; }
+    .search { width: 100%; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="me">
+<script src="../../edgelit-icons.js"></script>
+<script src="../../edgelit-icons-extended.js"></script>
+
+<div id="app">
+  <nav class="me-side" aria-label="Main" id="side">
+    <div class="side-brand"><span class="brand-mark" aria-hidden="true"></span><div class="brand">Merid<i>ian</i></div></div>
+    <div class="me-side-set"><span class="me-label">Workspace</span>
+      <div class="me-rail" role="group" aria-labelledby="ws-label">
+        <span class="me-label" id="ws-label" hidden>Workspace</span>
+        <button data-view="overview" aria-current="page"><svg class="me-ico" aria-hidden="true"><use href="#i-overview"/></svg><span class="me-side-txt">Overview</span></button>
+        <button data-view="projects"><svg class="me-ico" aria-hidden="true"><use href="#i-layers"/></svg><span class="me-side-txt">Projects</span><span class="me-badge" id="proj-count">0</span></button>
+        <button data-view="team"><svg class="me-ico" aria-hidden="true"><use href="#i-users"/></svg><span class="me-side-txt">Team</span></button>
+        <button data-view="billing"><svg class="me-ico" aria-hidden="true"><use href="#i-credit-card"/></svg><span class="me-side-txt">Billing</span></button>
+      </div></div>
+    <div class="me-side-set"><span class="me-label">Account</span>
+      <div class="me-rail" role="group" aria-label="Account">
+        <button data-view="settings"><svg class="me-ico" aria-hidden="true"><use href="#i-settings"/></svg><span class="me-side-txt">Settings</span></button>
+        <button data-act="docs"><svg class="me-ico" aria-hidden="true"><use href="#i-docs"/></svg><span class="me-side-txt">Docs</span></button>
+      </div></div>
+    <div class="side-foot me-side-foot">
+      <div class="me-row side-status" data-signal="ok"><span class="me-dot me-dot--pulse"></span><span class="me-label side-status-t">All systems normal</span></div>
+      <div class="me-rail" role="group" aria-label="Sidebar"><button data-collapse aria-expanded="true"><svg class="me-ico" aria-hidden="true"><use href="#i-collapse"/></svg><span class="me-side-txt">Collapse sidebar</span></button></div>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <ol class="me-crumbs" aria-label="Breadcrumb"><li><a href="#" data-view="overview">Meridian</a></li><li aria-current="page" id="crumb">Overview</li></ol>
+      <div class="me-row">
+        <div class="me-anchor search"><input id="search" placeholder="Search projects, people…" aria-label="Search"></div>
+        <div class="menu-wrap">
+          <button class="me-btn" id="um-btn" aria-haspopup="menu" aria-expanded="false">R. Okafor ▾</button>
+          <ul class="me-menu me-lit" id="um" role="menu" data-lit="t" hidden style="--lit-span:36%;--lit-ax:100%;right:0;top:calc(100% + 6px)">
+            <li role="none"><button class="me-menu-item" role="menuitem" data-act="profile">Profile</button></li>
+            <li role="none"><button class="me-menu-item" role="menuitem" data-act="keys">API keys</button></li>
+            <li role="none"><button class="me-menu-item" role="menuitem" data-act="out" data-signal="err">Sign out</button></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <div class="preset-bar" role="group" aria-label="Presets">
+      <span class="me-label">Theme</span>
+      <div class="me-segmented" id="seg-theme"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light" aria-pressed="false">Light</button><button data-v="midnight" aria-pressed="false">Midnight</button><button data-v="paper" aria-pressed="false">Paper</button><button data-v="contrast" aria-pressed="false">Contrast</button></div>
+      <span class="me-label">Accent</span>
+      <div class="me-segmented" id="seg-accent"><button data-v="" aria-pressed="true">Default</button><button data-v="violet" aria-pressed="false">Violet</button><button data-v="magenta" aria-pressed="false">Magenta</button><button data-v="lime" aria-pressed="false">Lime</button><button data-v="moss" aria-pressed="false">Moss</button></div>
+      <span class="me-label">Density</span>
+      <div class="me-segmented" id="seg-density"><button data-v="" aria-pressed="true">Default</button><button data-v="spacious" aria-pressed="false">Spacious</button></div>
+      <span class="me-label">Motion</span>
+      <div class="me-segmented" id="seg-motion"><button data-v="" aria-pressed="true">Full</button><button data-v="calm" aria-pressed="false">Calm</button></div>
+    </div>
+
+    <main class="content" id="views">
+
+      <!-- ============ OVERVIEW ============ -->
+      <section data-v="overview" class="me-stack" style="gap:24px">
+        <div class="page-head"><div><div class="me-title">Overview</div><span class="me-dim">Workspace · Meridian HQ · week 42</span></div>
+          <button class="me-btn me-btn--primary" data-go="projects"><svg class="me-ico" aria-hidden="true"><use href="#i-plus"/></svg> New project</button></div>
+        <div class="me-alert" data-signal="warn" role="alert"><span class="me-glyph">!</span><div><div class="me-alert-title">Storage at 82%</div>The Meridian HQ workspace is approaching its 500 GB plan limit. Archive old builds or upgrade before month end.</div></div>
+        <div class="me-grid" style="--cell-min:200px">
+          <div class="me-stat"><span class="me-label">Active projects</span><span class="me-stat-value">12</span><span class="me-delta me-dim">3 on track, 2 at risk</span></div>
+          <div class="me-stat" data-signal="ok"><span class="me-label">Tasks closed</span><span class="me-stat-value me-sig">148</span><span class="me-delta">▲ 14% vs last week</span><span class="me-spark" role="img" aria-label="Tasks closed trend, rising"></span></div>
+          <div class="me-stat" data-signal="info"><span class="me-label">Deploys</span><span class="me-stat-value me-sig">36</span><span class="me-delta">▼ 3 vs last week</span><span class="me-spark" data-signal="info" role="img" aria-label="Deploys trend"></span></div>
+          <div class="me-stat"><span class="me-label">Team members</span><span class="me-stat-value">24</span><span class="me-delta me-dim">4 pending invites</span></div>
+        </div>
+        <div class="two">
+          <div class="me-panel pad-p" style="padding:24px"><div class="me-row" style="justify-content:space-between;margin-bottom:16px"><span class="me-label">Deploys · last 14 days</span><span class="me-badge">2,140 total</span></div>
+            <me-chart id="ov-chart" values="[42,55,38,61,47,70,52,66,58,74,49,63,57,71]" labels='["Sep 29","Sep 30","Oct 1","Oct 2","Oct 3","Oct 4","Oct 5","Oct 6","Oct 7","Oct 8","Oct 9","Oct 10","Oct 11","Oct 12"]' unit=" deploys" axis table label="Deploys per day"></me-chart></div>
+          <div class="me-panel" style="padding:24px"><div class="me-label" style="margin-bottom:16px">Recent activity</div><div class="activity" id="activity"></div></div>
+        </div>
+      </section>
+
+      <!-- ============ PROJECTS ============ -->
+      <section data-v="projects" class="me-stack" style="gap:24px" hidden>
+        <div class="page-head"><div><div class="me-title">Projects</div><span class="me-dim">12 projects · sorted by last activity</span></div>
+          <div class="me-row"><button class="me-btn" id="proj-filters"><svg class="me-ico" aria-hidden="true"><use href="#i-filter"/></svg> Filters</button>
+          <button class="me-btn me-btn--primary" id="proj-new"><svg class="me-ico" aria-hidden="true"><use href="#i-plus"/></svg> New project</button></div></div>
+        <div class="me-panel pad-p" style="padding:24px">
+          <me-data-table id="proj-table" label="Projects" sortable>
+            <table class="me-table"><thead><tr>
+              <th scope="col" data-sort="str">Project</th><th scope="col" data-sort="str">Owner</th><th scope="col" data-sort="str">Status</th><th class="num" scope="col" data-sort="num">Tasks</th><th class="num" scope="col" data-sort="num">Progress</th><th scope="col" data-sort="date">Updated</th>
+            </tr></thead><tbody id="proj-body"></tbody></table>
+          </me-data-table>
+        </div>
+      </section>
+
+      <!-- ============ TEAM ============ -->
+      <section data-v="team" class="me-stack" style="gap:24px" hidden>
+        <div class="page-head"><div><div class="me-title">Team</div><span class="me-dim">24 members · Meridian HQ</span></div>
+          <button class="me-btn me-btn--primary"><svg class="me-ico" aria-hidden="true"><use href="#i-plus"/></svg> Invite member</button></div>
+        <div class="me-panel pad-p" style="padding:24px">
+          <me-data-table id="team-table" label="Team members" sortable filterable>
+            <table class="me-table"><thead><tr>
+              <th scope="col" data-sort="str">Member</th><th scope="col" data-sort="str">Role</th><th scope="col" data-sort="str">Status</th><th scope="col" data-sort="date">Joined</th>
+            </tr></thead><tbody id="team-body"></tbody></table>
+          </me-data-table>
+        </div>
+      </section>
+
+      <!-- ============ BILLING ============ -->
+      <section data-v="billing" class="me-stack" style="gap:24px" hidden>
+        <div class="page-head"><div><div class="me-title">Billing</div><span class="me-dim">Meridian HQ · billed annually</span></div></div>
+        <div class="plan-grid">
+          <div class="me-panel plan"><span class="me-label">Starter</span><div class="me-title" style="font-size:28px">$0<span class="me-dim" style="font-size:14px">/mo</span></div>
+            <ul><li>3 projects</li><li>5 GB storage</li><li>Community support</li></ul>
+            <button class="me-btn" disabled>Current add-on</button></div>
+          <div class="me-panel plan" data-signal="ok" style="border-color:var(--ok)"><span class="me-label" data-signal="ok">Team</span><span class="me-badge" data-signal="ok">Current plan</span><div class="me-title" style="font-size:28px">$24<span class="me-dim" style="font-size:14px">/mo</span></div>
+            <ul><li>Unlimited projects</li><li>500 GB storage</li><li>Priority support</li></ul>
+            <button class="me-btn">Manage plan</button></div>
+          <div class="me-panel plan"><span class="me-label">Enterprise</span><div class="me-title" style="font-size:28px">Custom</div>
+            <ul><li>SAML SSO</li><li>Dedicated infrastructure</li><li>99.99% SLA</li></ul>
+            <button class="me-btn me-btn--primary">Contact sales</button></div>
+        </div>
+        <div class="me-panel pad-p" style="padding:24px"><div class="me-label" style="margin-bottom:16px">Usage this cycle</div>
+          <div class="me-stack" style="gap:14px">
+            <div><div class="me-row" style="justify-content:space-between"><span class="me-dim">Storage</span><span class="me-dim">410 / 500 GB</span></div><div class="me-bars" style="margin-top:6px"><i style="width:82%;background:var(--warn)"></i></div></div>
+            <div><div class="me-row" style="justify-content:space-between"><span class="me-dim">Build minutes</span><span class="me-dim">1,204 / 2,000</span></div><div class="me-bars" style="margin-top:6px"><i style="width:60%"></i></div></div>
+            <div><div class="me-row" style="justify-content:space-between"><span class="me-dim">API calls</span><span class="me-dim">84k / 100k</span></div><div class="me-bars" style="margin-top:6px"><i style="width:84%;background:var(--err)"></i></div></div>
+          </div></div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section data-v="settings" class="me-stack" style="gap:24px" hidden>
+        <div class="page-head"><div><div class="me-title">Settings</div><span class="me-dim">Workspace preferences</span></div></div>
+        <div class="me-panel pad-p" style="padding:24px"><div class="me-label" style="margin-bottom:16px">Notifications</div>
+          <div class="me-stack" style="gap:14px">
+            <me-switch id="set-mail" name="mail" label="Email digest" checked></me-switch>
+            <me-switch id="set-slack" name="slack" label="Slack alerts" checked></me-switch>
+            <me-switch id="set-mentions" name="mentions" label="@mentions only" ></me-switch>
+          </div></div>
+        <div class="me-panel pad-p" style="padding:24px"><div class="me-label" style="margin-bottom:16px">Workspace</div>
+          <div class="form-grid">
+            <div class="me-field"><label class="me-label" for="set-name">Workspace name</label><div class="me-anchor"><input id="set-name" value="Meridian HQ"></div></div>
+            <me-combobox id="set-region" name="region" label="Data region" options='["us-east","eu-west","ap-south"]' value="us-east"></me-combobox>
+            <me-combobox id="set-currency" name="currency" label="Billing currency" options='["USD","EUR","GBP","JPY"]' value="USD"></me-combobox>
+            <me-combobox id="set-stack" name="stack" label="Default stack" multi custom options='["Next.js","Astro","Remix","Static"]' value='["Next.js","Astro"]'></me-combobox>
+          </div>
+          <div style="margin-top:20px"><button class="me-btn me-btn--primary" id="set-save">Save settings</button></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- New project dialog -->
+<me-dialog id="dlg-project" label="New project" lit="t">
+  <form id="proj-form" novalidate>
+    <div class="form-grid">
+      <div class="me-field full"><label class="me-label" for="pf-name">Project name</label><div class="me-anchor"><input id="pf-name" name="name" required></div><div class="me-error-msg" data-for="name"></div></div>
+      <me-combobox id="pf-owner" name="owner" label="Owner" options='["A. Mensah","R. Okafor","L. Fischer","J. Park","S. Adeyemi"]' value="R. Okafor"></me-combobox>
+      <me-combobox id="pf-status" name="status" label="Status" options='["Planning","Active","At risk","On hold"]' value="Planning"></me-combobox>
+      <div class="me-field full"><label class="me-label" for="pf-desc">Description</label><div class="me-anchor"><input id="pf-desc" name="desc" placeholder="One line, for the team"></div></div>
+    </div>
+  </form>
+  <span slot="footer"><button type="button" class="me-btn" data-c="r">Cancel</button><button type="button" class="me-btn me-btn--primary" data-c="l" id="pf-save">Create project</button></span>
+</me-dialog>
+
+<!-- Filters drawer -->
+<me-drawer id="drw-filters" label="Project filters" side="end">
+  <div class="me-stack" style="gap:16px">
+    <div><span class="me-label">Status</span><div class="me-stack" style="gap:8px;margin-top:8px" id="flt-status"></div></div>
+    <div><span class="me-label">Owner</span><div class="me-stack" style="gap:8px;margin-top:8px" id="flt-owner"></div></div>
+    <div class="me-row" style="justify-content:flex-end;gap:8px"><button class="me-btn" id="flt-reset">Reset</button><button class="me-btn me-btn--primary" id="flt-apply">Apply</button></div>
+  </div>
+</me-drawer>
+
+<script src="../../edgelit.js"></script>
+<script src="../../edgelit-elements.js"></script>
+<script>
+/* ================= sample data ================= */
+const PROJECTS = [
+  { id:'p1',  name:'Atlas redesign',        owner:'A. Mensah',  status:'Active',   tasks:34, pct:72, updated:'2025-10-12' },
+  { id:'p2',  name:'Billing migration',     owner:'R. Okafor',  status:'At risk',  tasks:51, pct:41, updated:'2025-10-11' },
+  { id:'p3',  name:'Mobile shell 3.0',      owner:'J. Park',    status:'Active',   tasks:28, pct:88, updated:'2025-10-10' },
+  { id:'p4',  name:'Docs refresh',          owner:'L. Fischer', status:'Planning', tasks:12, pct:15, updated:'2025-10-09' },
+  { id:'p5',  name:'SSO rollout',           owner:'S. Adeyemi', status:'Active',   tasks:19, pct:63, updated:'2025-10-08' },
+  { id:'p6',  name:'Pricing experiment',    owner:'R. Okafor',  status:'On hold',  tasks:8,  pct:30, updated:'2025-10-05' },
+  { id:'p7',  name:'Edge runtime',          owner:'A. Mensah',  status:'Active',   tasks:44, pct:55, updated:'2025-10-03' },
+  { id:'p8',  name:'Onboarding v2',         owner:'J. Park',    status:'At risk',  tasks:37, pct:22, updated:'2025-09-30' },
+  { id:'p9',  name:'Audit log export',      owner:'S. Adeyemi', status:'Planning', tasks:6,  pct:5,  updated:'2025-09-28' },
+  { id:'p10', name:'Notification centre',   owner:'L. Fischer', status:'Active',   tasks:23, pct:79, updated:'2025-09-26' },
+  { id:'p11', name:'Admin API',             owner:'A. Mensah',  status:'Active',   tasks:31, pct:46, updated:'2025-09-24' },
+  { id:'p12', name:'Legacy sunset',         owner:'J. Park',    status:'On hold',  tasks:9,  pct:12, updated:'2025-09-20' },
+];
+const BY_ID = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
+const TEAM = [
+  { name:'Ada Mensah',    role:'Engineering lead', status:'Active',   joined:'2024-03-11' },
+  { name:'Riley Okafor',  role:'Product',          status:'Active',   joined:'2024-06-02' },
+  { name:'Jonas Park',    role:'Frontend',         status:'Active',   joined:'2024-08-19' },
+  { name:'Lena Fischer',  role:'Design',           status:'Active',   joined:'2025-01-07' },
+  { name:'Seyi Adeyemi',  role:'Backend',          status:'Active',   joined:'2025-02-24' },
+  { name:'Mara Voss',     role:'QA',               status:'Invited',  joined:'2025-10-01' },
+  { name:'Theo Lindqvist',role:'DevOps',           status:'Active',   joined:'2024-11-15' },
+  { name:'Priya Nair',    role:'Data',             status:'Active',   joined:'2025-05-30' },
+];
+const ACTIVITY = [
+  ['i-trend-up','Riley merged <b>pricing experiment</b> spec','2h ago'],
+  ['i-bell','Deploy <b>mobile shell 3.0</b> reached 100%','5h ago'],
+  ['i-users','Mara Voss accepted the team invite','1d ago'],
+  ['i-warning','<b>Billing migration</b> flagged at risk','1d ago'],
+  ['i-check-badge','SSO rollout passed security review','2d ago'],
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const statusBadge = s => { const m = { Active:'ok', 'At risk':'warn', Planning:'info', 'On hold':'', Invited:'warn' }; return `<span class="me-badge"${m[s] ? ` data-signal="${m[s]}"` : ''}>${s}</span>`; };
+
+/* ================= render ================= */
+const projRow = p => `<tr data-pid="${p.id}"><td>${esc(p.name)}</td><td>${esc(p.owner)}</td><td>${statusBadge(p.status)}</td><td class="num">${p.tasks}</td><td class="num">${p.pct}%</td><td>${p.updated}</td></tr>`;
+function renderProjects() { document.getElementById('proj-body').innerHTML = PROJECTS.map(projRow).join(''); emptyTr = null; refreshProj(); }
+document.getElementById('team-body').innerHTML = TEAM.map(t =>
+  `<tr><td>${esc(t.name)}</td><td>${esc(t.role)}</td><td>${statusBadge(t.status)}</td><td>${t.joined}</td></tr>`).join('');
+document.getElementById('activity').innerHTML = ACTIVITY.map(([i, html, when]) =>
+  `<div class="act"><svg class="me-ico" aria-hidden="true"><use href="#${i}"/></svg><span style="flex:1">${html}</span><span class="me-dim" style="font-size:12px">${when}</span></div>`).join('');
+
+/* sparkline + chart (attribute-driven for the chart; ME.chart for the spark) */
+document.querySelectorAll('.me-spark').forEach((s, i) => ME.chart(s, i === 1 ? [3,5,4,7,6,9,8,11,10,13,12,15] : [5,7,6,8,9,8,10,12,11,13,12,14], { spark: true }));
+
+/* ================= navigation ================= */
+const VIEWS = { overview:'Overview', projects:'Projects', team:'Team', billing:'Billing', settings:'Settings' };
+function go(v) {
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
+  document.querySelectorAll('#views > section').forEach(s => s.hidden = s.dataset.v !== v);
+  document.getElementById('crumb').textContent = VIEWS[v] || v;
+  document.getElementById('app').dataset.min = localStorage.getItem('meridian-min') || '';
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+document.getElementById('side').querySelector('[data-collapse]').addEventListener('click', function () {
+  const app = document.getElementById('app'); app.dataset.min = app.dataset.min ? '' : '1';
+  this.setAttribute('aria-expanded', String(!app.dataset.min));
+  localStorage.setItem('meridian-min', app.dataset.min || '');
+});
+/* topbar search filters the projects table (composes with the drawer filters below) */
+document.getElementById('search').addEventListener('input', refreshProj);
+/* user menu (same pattern as garden) */
+const um = document.getElementById('um'), umb = document.getElementById('um-btn');
+umb.addEventListener('click', () => { const open = um.hidden; um.hidden = !open; umb.setAttribute('aria-expanded', open); });
+um.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; um.hidden = true; umb.setAttribute('aria-expanded', 'false');
+  if (b.dataset.act === 'out') ME.toast('Signed out (demo).', { signal: 'info' }); else ME.toast(b.textContent + ' — demo only.', { signal: 'info' }); });
+document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) { um.hidden = true; umb.setAttribute('aria-expanded', 'false'); } });
+
+/* ================= presets ================= */
+function seg(id, apply) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); apply(b.dataset.v); });
+}
+seg('seg-theme', v => ME.theme.set(v));
+seg('seg-accent', v => { document.documentElement.dataset.accent = v; });
+seg('seg-density', v => { v ? document.documentElement.dataset.density = v : delete document.documentElement.dataset.density; });
+seg('seg-motion', v => { v ? document.documentElement.dataset.motion = v : delete document.documentElement.dataset.motion; });
+(function initPresets() {
+  const theme = ME.theme.get ? ME.theme.get() : document.documentElement.dataset.theme;
+  if (theme) document.querySelector(`#seg-theme [data-v="${theme}"]`)?.setAttribute('aria-pressed', 'true');
+  const acc = document.documentElement.dataset.accent || '';
+  document.querySelector(`#seg-accent [data-v="${acc}"]`)?.setAttribute('aria-pressed', 'true');
+  const den = document.documentElement.dataset.density || '', mot = document.documentElement.dataset.motion || '';
+  document.querySelector(`#seg-density [data-v="${den}"]`)?.setAttribute('aria-pressed', 'true');
+  document.querySelector(`#seg-motion [data-v="${mot}"]`)?.setAttribute('aria-pressed', 'true');
+})();
+
+/* ================= new project dialog ================= */
+const dlg = document.getElementById('dlg-project');
+const validators = ME.validate.form(document.getElementById('proj-form'), {
+  name: { required: true, min: 3, message: 'Name needs at least 3 characters' },
+  desc: { max: 80, message: 'Keep it under 80 characters' },
+});
+function openNew() { dlg.showModal(); setTimeout(() => document.getElementById('pf-name').focus(), 60); }
+document.getElementById('proj-new').addEventListener('click', openNew);
+document.querySelector('[data-go="projects"]').addEventListener('click', () => setTimeout(openNew, 80));
+document.getElementById('pf-save').addEventListener('click', () => {
+  if (!validators.check()) { ME.toast('Fix the highlighted fields.', { signal: 'err' }); return; }
+  const name = document.getElementById('pf-name').value.trim();
+  const owner = document.getElementById('pf-owner').value, status = document.getElementById('pf-status').value;
+  const p = { id: 'p' + Date.now(), name, owner, status, tasks: 0, pct: 0, updated: new Date().toISOString().slice(0, 10) };
+  PROJECTS.unshift(p); BY_ID[p.id] = p;
+  renderProjects();
+  document.getElementById('proj-count').textContent = PROJECTS.length;
+  dlg.close(); ME.toast(`Project “${name}” created.`, { signal: 'ok' });
+  document.getElementById('pf-name').value = ''; document.getElementById('pf-desc').value = '';
+});
+
+/* ================= filters drawer ================= */
+const drw = document.getElementById('drw-filters');
+const STATUSES = ['Active','At risk','Planning','On hold'], OWNERS = [...new Set(PROJECTS.map(p => p.owner))];
+document.getElementById('flt-status').innerHTML = STATUSES.map(s => `<label class="me-check"><input type="checkbox" data-fs="${s}" checked> ${s}</label>`).join('');
+document.getElementById('flt-owner').innerHTML = OWNERS.map(o => `<label class="me-check"><input type="checkbox" data-fo="${o}" checked> ${o}</label>`).join('');
+let activeFilters = () => true;
+const projBody = document.getElementById('proj-body');
+let emptyTr = null;
+/* single filter path: search text + checkbox filters both land here, using the hidden property
+   like ME.table's own filter does, plus one empty-state row when nothing matches */
+function refreshProj() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let shown = 0;
+  [...projBody.rows].forEach(tr => {
+    if (tr === emptyTr || tr.classList.contains('me-table-empty')) return;
+    const p = BY_ID[tr.dataset.pid];
+    const bad = !p || !activeFilters(p) || (q && !tr.textContent.toLowerCase().includes(q));
+    tr.hidden = bad; if (!bad) shown++;
+  });
+  if (!shown && projBody.rows.length > (emptyTr ? 1 : 0)) {
+    if (!emptyTr) { emptyTr = document.createElement('tr'); emptyTr.innerHTML = '<td class="me-table-empty" colspan="6">No matches</td>'; projBody.append(emptyTr); }
+    emptyTr.hidden = false;
+  } else if (emptyTr) emptyTr.hidden = true;
+}
+function applyFilters() {
+  const st = new Set([...document.querySelectorAll('[data-fs]:checked')].map(c => c.dataset.fs));
+  const ow = new Set([...document.querySelectorAll('[data-fo]:checked')].map(c => c.dataset.fo));
+  activeFilters = p => st.has(p.status) && ow.has(p.owner);
+  refreshProj();
+}
+document.getElementById('proj-filters').addEventListener('click', () => drw.show());
+document.getElementById('flt-apply').addEventListener('click', () => { applyFilters(); drw.close(); ME.toast('Filters applied.', { ms: 1600 }); });
+document.getElementById('flt-reset').addEventListener('click', () => {
+  document.querySelectorAll('#flt-status input, #flt-owner input').forEach(c => c.checked = true); applyFilters();
+});
+
+/* ================= settings ================= */
+document.getElementById('proj-count').textContent = PROJECTS.length;
+renderProjects();
+document.getElementById('set-save').addEventListener('click', () => ME.toast('Settings saved.', { signal: 'ok' }));
+</script>
+</body>
+</html>
