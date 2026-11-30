@@ -6,11 +6,11 @@ const open = async (page, hash = '#app-components') => { const e = []; page.on('
 const form = page => page.evaluate(() => { const o = {}; for (const [k, v] of new FormData(document.querySelector('#wc-form')).entries()) o[k] = o[k] ? [].concat(o[k], v) : v; return o; });
 
 test.describe('registration', () => {
-  test('all six elements are defined and the page has no script errors', async ({ page }) => {
+  test('all elements are defined and the page has no script errors', async ({ page }) => {
     const errs = await open(page);
     expect(errs).toEqual([]);
     const names = await page.evaluate(() => ME.elements.map(n => [n, !!customElements.get(n)]));
-    expect(names.length).toBe(6);
+    expect(names.length).toBe(7);
     for (const [n, ok] of names) expect(ok, n).toBe(true);
   });
   test('it needs edgelit.js first and says so', () => {
@@ -171,6 +171,67 @@ test.describe('<me-switch>', () => {
     await page.click('#wc-submit');
     const out = JSON.parse(await page.locator('#wc-out').textContent());
     expect(out.auto).toBe('on'); expect(out.crops).toBe('Kale');
+  });
+});
+
+test.describe('ME.toast', () => {
+  test('shows one notch toast at a time, with signal, glyph and role=status', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { ME.toast('Saved the bed.'); ME.toast('Low battery.', { signal: 'warn' }); });
+    const t = page.locator('#toasts .me-alert');
+    await expect(t).toHaveCount(1);
+    await expect(t).toHaveAttribute('role', 'status');
+    await expect(t).toHaveAttribute('data-signal', 'warn');
+    await expect(t.locator('.me-glyph')).toHaveText('!');
+    await expect(t).toContainText('Low battery.');
+  });
+  test('creates the .me-toasts container when the page has none', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => document.querySelector('.me-toasts').remove());
+    await page.evaluate(() => ME.toast('No container here.'));
+    const c = page.locator('.me-toasts');
+    await expect(c).toHaveCount(1);
+    await expect(c).toHaveAttribute('aria-live', 'polite');
+    await expect(c.locator('.me-alert')).toHaveAttribute('role', 'status');
+  });
+  test('an action button runs its callback and dismisses the toast', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { window.__a = 0; ME.toast('Bed deleted.', { signal: 'err', ms: 60000, action: { label: 'Undo', run: () => window.__a++ } }); });
+    const b = page.locator('#toasts .me-alert button', { hasText: 'Undo' });
+    await expect(b).toBeVisible();
+    await b.click();
+    expect(await page.evaluate(() => window.__a)).toBe(1);
+    await expect(page.locator('#toasts .me-alert')).toHaveCount(0, { timeout: 4000 });
+  });
+  test('auto-dismisses: short ms adds is-out then removes the node', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => ME.toast('Brief note.', { ms: 50 }));
+    await expect(page.locator('#toasts .me-alert')).toHaveCount(0, { timeout: 5000 });
+  });
+});
+
+test.describe('<me-toast>', () => {
+  test('moves itself into the notch stack as a status alert', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { const t = document.createElement('me-toast'); t.setAttribute('signal', 'err'); t.setAttribute('ms', '300'); t.textContent = 'Upload failed.'; document.body.append(t); });
+    const t = page.locator('#toasts me-toast');
+    await expect(t).toHaveClass(/me-alert/);
+    await expect(t).toHaveAttribute('role', 'status');
+    await expect(t).toHaveAttribute('data-signal', 'err');
+    await expect(t.locator('.me-glyph')).toHaveText('✕');
+    await expect(t).toContainText('Upload failed.');
+    await expect(t).toBeHidden({ timeout: 5000 });
+  });
+  test('sticky stays until removed, and signal updates live', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { const t = document.createElement('me-toast'); t.id = 'st'; t.setAttribute('sticky', ''); t.textContent = 'Still here.'; document.body.append(t); });
+    const t = page.locator('#toasts #st');
+    await expect(t).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(t).toBeVisible();
+    await page.evaluate(() => document.querySelector('#st').setAttribute('signal', 'ok'));
+    await expect(t).toHaveAttribute('data-signal', 'ok');
+    await expect(t.locator('.me-glyph')).toHaveText('✓');
   });
 });
 

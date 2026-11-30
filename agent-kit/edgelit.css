@@ -403,6 +403,8 @@
     animation: me-notch-in 1.5s var(--ease) both; }
   .me-toasts > .me-alert.is-out { animation: me-notch-out .8s var(--ease) both; }
   .me-toasts > .me-alert .me-alert-title { display: none; }
+  .me-toast-act { all: unset; cursor: pointer; color: var(--sig-text); font-weight: 600; padding: 2px 8px; margin-inline-start: var(--space-2); border-radius: var(--radius-micro); }
+  .me-toast-act:is(:hover, :focus-visible) { background: var(--sig-fill); outline: 1px solid var(--stroke-divider-hover); outline-offset: -1px; }
   @keyframes me-notch-in {
     0%   { clip-path: inset(0 50% -24px 50%); transform: translateY(calc(-100% + 3px)); }   /* only the bottom bar shows, as a point at the centre */
     30%  { clip-path: inset(0 -24px -24px -24px); transform: translateY(calc(-100% + 3px)); } /* the bar spreads outward along the top edge */

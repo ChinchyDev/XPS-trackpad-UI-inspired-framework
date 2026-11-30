@@ -7,6 +7,7 @@
      <me-date label="Due" name="due" value="2026-11-10" min="2026-11-01" time hint="...">
      <me-combobox label="Crop" name="crop" options='["Tomato","Kale"]' multi custom value='["Kale"]'>
      <me-switch label="Auto mode" name="auto" checked>
+     <me-toast signal="warn" sticky>Saved for later.</me-toast>
    Attributes and properties both work (change an attribute and the element re-renders). Events bubble: input / change (date, combobox), change (switch).
    React: no wrapper is needed. React 19 passes props to custom elements as properties and listens with onChange; for older React set properties through a ref.
    ========================================================================== */
@@ -98,6 +99,37 @@ class MeCombobox extends MeBase {
   }
 }
 
+/* ---- <me-toast> ---- */
+/* Declarative notch toast: on connect the element itself becomes the .me-alert and moves into the
+   .me-toasts stack (created if missing). signal="ok|warn|err|info", sticky keeps it until removed,
+   ms sets the dwell (default 4700). Changing signal re-colours the live toast. */
+class MeToast extends MeBase {
+  static observedAttributes = ['signal'];
+  render() { this._ready = true; this._sync(); }
+  connectedCallback() {
+    super.connectedCallback();
+    if (this._toast) return; this._toast = true;
+    let c = document.querySelector('.me-toasts');
+    if (!c) { c = document.createElement('div'); c.className = 'me-toasts'; c.setAttribute('aria-live', 'polite'); document.body.append(c); }
+    this._sync();
+    c.append(this);
+    if (!this.hasAttribute('sticky')) {
+      const ms = +(this.getAttribute('ms') || 4700);
+      if (isFinite(ms) && ms > 0) setTimeout(() => { this.classList.add('is-out'); setTimeout(() => { this.hidden = true; }, 850); }, ms);
+    }
+  }
+  _sync() {
+    const sig = this.getAttribute('signal') || 'info';
+    this.classList.add('me-alert'); this.setAttribute('role', 'status'); this.dataset.signal = sig;
+    const glyph = this.querySelector(':scope > .me-glyph') || document.createElement('span');
+    glyph.className = 'me-glyph'; glyph.textContent = { ok: '✓', warn: '!', err: '✕' }[sig] || 'i';
+    if (!glyph.isConnected) {
+      const body = document.createElement('div'); body.append(...this.childNodes);
+      this.replaceChildren(glyph, body);
+    }
+  }
+}
+
 /* ---- <me-switch> ---- */
 class MeSwitch extends MeBase {
   static observedAttributes = ['label', 'name', 'checked', 'disabled'];
@@ -115,6 +147,6 @@ class MeSwitch extends MeBase {
 }
 
 define('me-icon', MeIcon); define('me-chart', MeChart); define('me-scroll', MeScroll);
-define('me-date', MeDate); define('me-combobox', MeCombobox); define('me-switch', MeSwitch);
-window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch'];
+define('me-date', MeDate); define('me-combobox', MeCombobox); define('me-switch', MeSwitch); define('me-toast', MeToast);
+window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast'];
 })();

@@ -13,6 +13,7 @@
      ME.icon(name, size)              <svg> markup for a sprite icon
      ME.scroll(el, opts)              lit thumb + edge lights on a scroller (or data-me-scroll)
      ME.split(el, opts)               split footer with a neutral state (click the chosen side again, or Esc, to undo)
+     ME.toast(msg, opts)              notch notification, one at a time; opts {signal, action, ms}
      ME.theme                        data-theme="dark"|"light": get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
    ========================================================================== */
 (() => {
@@ -554,6 +555,34 @@ function split(el, o = {}) {
   return { set, get chosen() { return el.dataset.chosen || null; } };
 }
 
+/* ------------------------------------------------------------------- toast */
+/* Notch notification hung from the top edge (see .me-toasts in edgelit.css). One at a time: a new
+   toast replaces the current one. opts: signal 'ok'|'warn'|'err'|'info', action {label, run},
+   ms dwell before the notch-out animation (default 4700; <= 0 or Infinity keeps it until dismissed). */
+const TOAST_GLYPH = { ok: '✓', warn: '!', err: '✕' };
+function toastHost() {
+  let c = $('.me-toasts');
+  if (!c) { c = el('div', { class: 'me-toasts', 'aria-live': 'polite' }); document.body.append(c); }
+  return c;
+}
+function toast(msg, o = {}) {
+  const c = toastHost(); c.replaceChildren();
+  const sig = o.signal || 'info', body = el('div');
+  typeof msg === 'string' ? body.textContent = msg : body.append(msg);
+  if (o.action) {
+    const b = el('button', { type: 'button', class: 'me-toast-act', text: o.action.label });
+    b.addEventListener('click', () => { dismiss(); o.action.run?.(); });
+    body.append(b);
+  }
+  const t = el('div', { class: 'me-alert', role: 'status', 'data-signal': sig }, el('span', { class: 'me-glyph', text: TOAST_GLYPH[sig] || 'i' }), body);
+  c.append(t);
+  let out;
+  function dismiss() { if (t.classList.contains('is-out')) return; t.classList.add('is-out'); out = setTimeout(() => t.remove(), 850); }
+  const ms = o.ms ?? 4700;
+  if (isFinite(ms) && ms > 0) setTimeout(dismiss, ms);
+  return dismiss;
+}
+
 /* ------------------------------------------------------------------- theme */
 /* data-theme="dark"|"light" on <html> (tokens.css does the rest). set() persists to localStorage;
    apply() restores the saved choice, else follows prefers-color-scheme, else dark.
@@ -587,6 +616,6 @@ function init() {
   }));
   $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme.get())));
 }
-window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, theme, init };
+window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, theme, init };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
