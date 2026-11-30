@@ -10,7 +10,7 @@ test.describe('registration', () => {
     const errs = await open(page);
     expect(errs).toEqual([]);
     const names = await page.evaluate(() => ME.elements.map(n => [n, !!customElements.get(n)]));
-    expect(names.length).toBe(9);
+    expect(names.length).toBe(10);
     for (const [n, ok] of names) expect(ok, n).toBe(true);
   });
   test('it needs edgelit.js first and says so', () => {
@@ -292,6 +292,65 @@ test.describe('<me-drawer>', () => {
     await page.evaluate(() => { const d = document.createElement('me-drawer'); d.id = 'mdr2'; d.setAttribute('side', 'start'); d.setAttribute('open', ''); d.textContent = 'Nav'; document.body.append(d); });
     await expect(page.locator('#mdr2 dialog')).toHaveAttribute('data-side', 'start');
     await expect(page.locator('#mdr2 dialog')).toBeVisible();
+  });
+});
+
+test.describe('ME.table / <me-data-table>', () => {
+  const mkTable = page => page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', `<table class="me-table" id="dt"><thead><tr>
+      <th scope="col" data-sort="str">Name</th><th scope="col" data-sort="num" class="num">Score</th><th scope="col" data-sort="date">When</th><th scope="col">Note</th></tr></thead>
+      <tbody>${[['apple', 10, '2026-01-05', ''], ['Banana', 2, '2025-12-01', 'x'], ['cherry', '', '2026-03-01', 'y'], ['Date', 30, 'bad', 'z']].map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table>`);
+    return ME.table(document.querySelector('#dt'), { sortable: true });
+  });
+  test('click cycles asc, desc, none with aria-sort; numeric and string sorts differ', async ({ page }) => {
+    await open(page); await mkTable(page);
+    const th = page.locator('#dt thead th').first();
+    await expect(th.locator('button')).toHaveCount(1);   // th content wrapped in a button
+    await th.locator('button').click();
+    await expect(th).toHaveAttribute('aria-sort', 'ascending');
+    let names = await page.locator('#dt tbody tr td:first-child').allTextContents();
+    expect(names).toEqual(['apple', 'Banana', 'cherry', 'Date']);   // case-insensitive locale order
+    await th.locator('button').click();
+    await expect(th).toHaveAttribute('aria-sort', 'descending');
+    names = await page.locator('#dt tbody tr td:first-child').allTextContents();
+    expect(names).toEqual(['Date', 'cherry', 'Banana', 'apple']);
+    await th.locator('button').click();
+    await expect(th).toHaveAttribute('aria-sort', 'none');   // back to unsorted; the ⇅ affordance stays
+    const numTh = page.locator('#dt thead th').nth(1);
+    await numTh.locator('button').click();
+    const scores = await page.locator('#dt tbody tr td:nth-child(2)').allTextContents();
+    expect(scores).toEqual(['2', '10', '30', '']);              // numeric, empties last
+    await numTh.locator('button').click();
+    expect(await page.locator('#dt tbody tr td:nth-child(2)').allTextContents()).toEqual(['30', '10', '2', '']);
+  });
+  test('date column sorts by parsed date, unparseable last; keyboard works via the th button', async ({ page }) => {
+    await open(page); await mkTable(page);
+    const th = page.locator('#dt thead th').nth(2);
+    await th.locator('button').focus(); await page.keyboard.press('Enter');
+    const whens = await page.locator('#dt tbody tr td:nth-child(3)').allTextContents();
+    expect(whens[0]).toBe('2025-12-01'); expect(whens[whens.length - 1]).toBe('bad');
+  });
+  test('filter hides non-matching rows and shows an empty state', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { const i = document.createElement('input'); i.id = 'flt'; document.body.append(i); document.body.insertAdjacentHTML('beforeend', `<table class="me-table" id="dt"><thead><tr><th scope="col" data-sort="str">Name</th></tr></thead><tbody><tr><td>apple</td></tr><tr><td>Banana</td></tr><tr><td>cherry</td></tr></tbody></table>`); ME.table(document.querySelector('#dt'), { filter: '#flt' }); });
+    await page.fill('#flt', 'an');
+    await expect(page.locator('#dt tbody tr:visible')).toHaveCount(1);   // Banana only
+    await page.fill('#flt', 'zzz');
+    await expect(page.locator('#dt tbody tr:visible')).toHaveCount(1);   // just the empty-state row
+    await expect(page.locator('#dt .me-table-empty')).toHaveCount(1);
+    await page.fill('#flt', '');
+    await expect(page.locator('#dt tbody tr:visible')).toHaveCount(3);
+  });
+  test('<me-data-table> wires sortable + filterable and keeps a real table for AT', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => document.querySelector('[data-v="components"]').insertAdjacentHTML('beforeend', `<me-data-table id="mdt" label="Demo" sortable filterable><table class="me-table"><thead><tr><th scope="col" data-sort="str">Item</th><th scope="col" data-sort="num" class="num">Qty</th></tr></thead><tbody><tr><td>Pen</td><td class="num">3</td></tr><tr><td>Pad</td><td class="num">12</td></tr><tr><td>Pen refill</td><td class="num">1</td></tr></tbody></table></me-data-table>`));
+    const host = page.locator('#mdt');
+    await expect(host.locator('table.me-table')).toHaveCount(1);
+    await expect(host.locator('input[aria-label]')).toHaveCount(1);
+    await host.locator('thead th').first().locator('button').click();
+    await expect(host.locator('tbody tr td:first-child')).toHaveText(['Pad', 'Pen', 'Pen refill']);
+    await host.locator('input').fill('pen');
+    await expect(host.locator('tbody tr:visible')).toHaveCount(2);
   });
 });
 

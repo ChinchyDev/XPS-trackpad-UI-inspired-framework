@@ -14,6 +14,7 @@
      ME.scroll(el, opts)              lit thumb + edge lights on a scroller (or data-me-scroll)
      ME.split(el, opts)               split footer with a neutral state (click the chosen side again, or Esc, to undo)
      ME.toast(msg, opts)              notch notification, one at a time; opts {signal, action, ms}
+     ME.table(table, opts)            sortable th[data-sort] + data-filter input on a .me-table
      ME.theme                        data-theme="dark"|"light": get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
    ========================================================================== */
 (() => {
@@ -583,6 +584,69 @@ function toast(msg, o = {}) {
   return dismiss;
 }
 
+/* ------------------------------------------------------------------ table */
+/* Progressive enhancement for .me-table. A th[data-sort] marks a sortable column — the attribute
+   value is the type: 'num' (th.num works too), 'date', anything else = text. Clicking the header's
+   button cycles ascending → descending → none; aria-sort tracks it, empty/unparseable cells always
+   sort last, and the sort is stable. opts.filter: an input element or selector — case-insensitive
+   substring across all cells, with a .me-table-empty row when nothing matches. */
+function table(tbl, o = {}) {
+  if (tbl._meTable) return tbl._meTable;
+  const heads = $$('thead th', tbl), tb = tbl.tBodies[0];
+  const sors = heads.filter(th => th.hasAttribute('data-sort'));
+  const type = th => th.dataset.sort === 'num' || th.classList.contains('num') ? 'num' : th.dataset.sort === 'date' ? 'date' : 'text';
+  const col = th => [...th.parentElement.children].indexOf(th);
+  const val = (th, tr) => {
+    const t = (tr.children[col(th)]?.textContent || '').trim();
+    if (!t) return { e: 1 };
+    if (type(th) === 'num') { const n = parseFloat(t.replace(/[^\d.\-]/g, '')); return isNaN(n) ? { e: 1 } : { e: 0, n }; }
+    if (type(th) === 'date') { const d = Date.parse(t); return isNaN(d) ? { e: 1 } : { e: 0, n: d }; }
+    return { e: 0, s: t };
+  };
+  let sortTh = null, dir = 1, emptyRow = null;
+  function applySort() {
+    if (!tb) return;
+    const rows = [...tb.rows].filter(r => r !== emptyRow).map((r, i) => ({ r, i: r._mi ?? (r._mi = i), v: sortTh ? val(sortTh, r) : null }));
+    rows.sort((a, b) => {
+      if (a.v && b.v) {
+        if (a.v.e !== b.v.e) return a.v.e - b.v.e;
+        if (!a.v.e) { const c = a.v.n !== undefined ? a.v.n - b.v.n : String(a.v.s).localeCompare(String(b.v.s), undefined, { numeric: true, sensitivity: 'base' }); if (c) return c * dir; }
+      }
+      return a.i - b.i;
+    });
+    const f = document.createDocumentFragment(); rows.forEach(d => f.append(d.r)); tb.append(f); if (emptyRow) tb.append(emptyRow);
+  }
+  if (o.sortable !== false && sors.length) {
+    [...tb?.rows || []].forEach((r, i) => r._mi = i);
+    sors.forEach(th => {
+      th.setAttribute('aria-sort', 'none');
+      if (!th.querySelector('button')) { const b = el('button', { type: 'button' }); while (th.firstChild) b.append(th.firstChild); th.append(b); }
+    });
+    tbl.addEventListener('click', e => {
+      const th = e.target.closest('th[data-sort]'); if (!th || !tbl.contains(th)) return;
+      const cur = th.getAttribute('aria-sort');
+      if (cur === 'descending') { sortTh = null; sors.forEach(h => h.setAttribute('aria-sort', 'none')); applySort(); return; }
+      sortTh = th; dir = cur === 'ascending' ? -1 : 1;
+      sors.forEach(h => h.setAttribute('aria-sort', h === th ? (dir === 1 ? 'ascending' : 'descending') : 'none'));
+      applySort();
+    });
+  }
+  let inp = o.filter;
+  if (typeof inp === 'string') inp = $(inp);
+  if (!inp) inp = $$('input[data-filter]').find(i => { try { return i.dataset.filter && document.querySelector(i.dataset.filter) === tbl; } catch (_) { return false; } });
+  if (inp && tb) {
+    const applyFilter = () => {
+      const q = inp.value.trim().toLowerCase(); let shown = 0;
+      for (const r of tb.rows) { if (r === emptyRow) continue; const hide = !!q && !r.textContent.toLowerCase().includes(q); r.hidden = hide; if (!hide) shown++; }
+      if (!shown && q) { if (!emptyRow) { emptyRow = el('tr', {}, el('td', { class: 'me-table-empty', colspan: heads.length || 1, text: 'No matches' })); } tb.append(emptyRow); emptyRow.hidden = false; }
+      else if (emptyRow) emptyRow.hidden = true;
+    };
+    inp.addEventListener('input', applyFilter); applyFilter();
+  }
+  const api = { destroy() { tbl._meTable = null; } };
+  tbl._meTable = api; return api;
+}
+
 /* ------------------------------------------------------------------- theme */
 /* data-theme="dark"|"light" on <html> (tokens.css does the rest). set() persists to localStorage;
    apply() restores the saved choice, else follows prefers-color-scheme, else dark.
@@ -616,6 +680,6 @@ function init() {
   }));
   $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme.get())));
 }
-window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, theme, init };
+window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, table, theme, init };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

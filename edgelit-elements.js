@@ -10,6 +10,7 @@
      <me-toast signal="warn" sticky>Saved for later.</me-toast>
      <me-dialog label="Add bed" signal="err" lit="t r l">…fields…<span slot="footer"><button data-c="l">Save</button><button data-c="r">Cancel</button></span></me-dialog>
      <me-drawer label="Filters" side="end" open>…filters…</me-drawer>
+     <me-data-table label="Orders" sortable filterable><table class="me-table">…</table></me-data-table>
    Attributes and properties both work (change an attribute and the element re-renders). Events bubble: input / change (date, combobox), change (switch).
    React: no wrapper is needed. React 19 passes props to custom elements as properties and listens with onChange; for older React set properties through a ref.
    ========================================================================== */
@@ -216,6 +217,30 @@ class MeDrawer extends HTMLElement {
   get open() { return !!this._dlg?.open; }
 }
 
+/* ---- <me-data-table> ---- */
+/* <me-data-table label="Orders" sortable filterable>…<table class="me-table">…</table></me-data-table>
+   Sugar over ME.table: the authored table stays a real table (AT, print, forms all work).
+   filterable prepends a search input; label names the group. */
+class MeDataTable extends HTMLElement {
+  connectedCallback() {
+    if (this._init) return; this._init = true;
+    const table = this.querySelector('table');
+    if (!table) return;
+    const label = this.getAttribute('label');
+    if (label) { this.setAttribute('role', 'group'); this.setAttribute('aria-label', label); table.setAttribute('aria-label', label); }
+    let filter = null;
+    if (this.hasAttribute('filterable')) {
+      const anchor = document.createElement('div'); anchor.className = 'me-anchor';
+      filter = document.createElement('input'); filter.type = 'search';
+      filter.placeholder = this.getAttribute('filter-placeholder') || 'Filter…';
+      filter.setAttribute('aria-label', label ? `Filter ${label}` : 'Filter table');
+      anchor.append(filter);
+      (table.closest('.me-table-wrap') || table).insertAdjacentElement('beforebegin', anchor);
+    }
+    ME.table(table, { filter });
+  }
+}
+
 /* ---- <me-switch> ---- */
 class MeSwitch extends MeBase {
   static observedAttributes = ['label', 'name', 'checked', 'disabled'];
@@ -234,6 +259,6 @@ class MeSwitch extends MeBase {
 
 define('me-icon', MeIcon); define('me-chart', MeChart); define('me-scroll', MeScroll);
 define('me-date', MeDate); define('me-combobox', MeCombobox); define('me-switch', MeSwitch); define('me-toast', MeToast);
-define('me-dialog', MeDialog); define('me-drawer', MeDrawer);
-window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast', 'me-dialog', 'me-drawer'];
+define('me-dialog', MeDialog); define('me-drawer', MeDrawer); define('me-data-table', MeDataTable);
+window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast', 'me-dialog', 'me-drawer', 'me-data-table'];
 })();

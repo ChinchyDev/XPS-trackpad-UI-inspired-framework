@@ -354,6 +354,7 @@
   .me-table tbody tr[aria-selected="true"] > :first-child::before { opacity: 1; width: 3px; }
   .me-table caption { text-align: start; padding: var(--space-3) var(--space-4); caption-side: top; }
   .me-table-empty { padding: var(--space-8); text-align: center; }
+  me-data-table > .me-anchor { max-width: 340px; margin-bottom: var(--space-3); }   /* <me-data-table filterable> search row */
 
   /* Badge. Two kinds only:
        plain  (.me-badge)              roles, counts, due dates: just small text, no box, no brackets. A signal tints the text.
