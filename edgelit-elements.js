@@ -157,6 +157,14 @@ function overlayBuild(host, cls) {
 }
 const refire = (host, dlg, ev) => dlg.addEventListener(ev, () => host.dispatchEvent(new CustomEvent(ev, { bubbles: true })));
 
+/* WebKit does not focus <button> on mouse click — mousedown blurs to <body>. Track the last pointerdown on a
+   focusable element so overlays can still find their invoker and return focus to it on close. */
+let pointerInvoker = null;
+document.addEventListener('pointerdown', e => {
+  const t = e.target && e.target.closest ? e.target.closest('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])') : null;
+  pointerInvoker = t && t.isConnected ? t : null;
+}, true);
+
 /* ---- <me-dialog> ---- */
 /* <me-dialog label="Add bed" signal="err" lit="t r l">…fields…<span slot="footer"><button data-c="l">Save</button><button data-c="r">Cancel</button></span></me-dialog>
    showModal()/close()/open proxy the inner dialog; the split footer is wired to ME.split automatically. */
@@ -208,7 +216,7 @@ class MeDrawer extends HTMLElement {
   }
   show() {
     if (!this._dlg || this._dlg.open) return;
-    this._invoker = document.activeElement === document.body ? null : document.activeElement;
+    this._invoker = document.activeElement === document.body ? (pointerInvoker && pointerInvoker.isConnected ? pointerInvoker : null) : document.activeElement;
     this._dlg.show();
     const f = this._dlg.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
     (f || this._dlg).focus({ preventScroll: true });

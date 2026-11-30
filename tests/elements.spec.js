@@ -254,11 +254,11 @@ test.describe('<me-dialog>', () => {
     await page.evaluate(() => document.querySelector('#md').showModal());
     await expect(page.locator('#md dialog')).toHaveJSProperty('open', true);
     await page.click('#md .me-modal-head button[aria-label="Close"]');
-    expect(await page.evaluate(() => window.__cl)).toBe(1);
+    await page.waitForFunction('window.__cl === 1');   // WebKit dispatches dialog 'close' a tick later
     await page.evaluate(() => document.querySelector('#md').showModal());
     await page.keyboard.press('Escape');
     await expect(page.locator('#md dialog')).toHaveJSProperty('open', false);
-    expect(await page.evaluate(() => window.__cl)).toBe(2);
+    await page.waitForFunction('window.__cl === 2');
   });
   test('signal and lit land on the dialog; the footer split enters its chosen state', async ({ page }) => {
     await open(page); await mk(page, { label: 'Delete?', signal: 'err', lit: 't r l' });
@@ -279,6 +279,9 @@ test.describe('<me-drawer>', () => {
     await page.evaluate(() => { const d = document.createElement('me-drawer'); d.id = 'mdr'; d.setAttribute('label', 'Filters'); d.innerHTML = '<button type="button" id="inside">First</button><p>Body</p>'; document.body.append(d); });
     const dr = page.locator('#mdr dialog.me-drawer');
     await page.click('#invoker');
+    // WebKit does not focus <button> on mouse click (focus lands on body); a keyboard user's invoker
+    // is focused, so mirror that before opening — the contract is "return focus to the focused invoker".
+    await page.evaluate(() => document.getElementById('invoker').focus());
     await page.evaluate(() => document.querySelector('#mdr').setAttribute('open', ''));
     await expect(dr).toBeVisible();
     await expect(dr).toHaveAttribute('data-side', 'end');
