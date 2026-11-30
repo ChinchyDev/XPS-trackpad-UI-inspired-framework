@@ -402,6 +402,53 @@ test.describe('stepper / wizard', () => {
   });
 });
 
+test.describe('ME.validate', () => {
+  const field = (page, attrs = '') => page.evaluate(a => {
+    document.body.insertAdjacentHTML('beforeend', `<div class="me-field" id="vf"><label class="me-label" for="vf-i">Name</label><div class="me-anchor"><input id="vf-i" ${a}></div><span class="me-hint" id="vf-h">Shown on the list.</span><span class="me-error-msg" id="vf-e"></span></div>`);
+  }, attrs);
+  test('required + pattern: err state wires field, input, message and describedby; clears when fixed', async ({ page }) => {
+    await app(page, '#app-components'); await field(page);
+    await page.evaluate(() => { window.__v = ME.validate(document.querySelector('#vf-i'), { required: true, pattern: '^[a-z]+$', message: 'Lowercase letters only' }); });
+    const f = page.locator('#vf'), i = page.locator('#vf-i');
+    await i.evaluate(e => e.dispatchEvent(new Event('blur')));
+    await expect(f).toHaveAttribute('data-signal', 'err');
+    await expect(page.locator('#vf-e')).toHaveText('Lowercase letters only');
+    await expect(i).toHaveAttribute('aria-invalid', 'true');
+    await expect(i).toHaveAttribute('aria-describedby', /vf-e/);
+    await i.fill('ABC');
+    await expect(page.locator('#vf-e')).toHaveText('Lowercase letters only');   // still invalid, message stays
+    await i.fill('abc');
+    await expect(f).not.toHaveAttribute('data-signal', 'err');
+    await expect(i).not.toHaveAttribute('aria-invalid', /.*/);
+    await expect(page.locator('#vf-e')).toHaveText('');
+  });
+  test('min and max bound a number input; onChange reports each result', async ({ page }) => {
+    await app(page, '#app-components'); await field(page, 'type="number"');
+    await page.evaluate(() => { window.__log = []; ME.validate(document.querySelector('#vf-i'), { min: 2, max: 5, onChange: ok => window.__log.push(ok) }); });
+    const i = page.locator('#vf-i');
+    await i.fill('9'); await i.evaluate(e => e.dispatchEvent(new Event('blur')));
+    await expect(page.locator('#vf')).toHaveAttribute('data-signal', 'err');
+    await i.fill('3');
+    await expect(page.locator('#vf')).not.toHaveAttribute('data-signal', 'err');
+    expect(await page.evaluate(() => window.__log)).toContain(false);
+    expect(await page.evaluate(() => window.__log)).toContain(true);
+  });
+  test('ME.validate.form checks every field and focuses the first invalid', async ({ page }) => {
+    await app(page, '#app-components');
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', `<form id="vf-form"><div class="me-field"><label class="me-label" for="vf-a">Qty</label><div class="me-anchor"><input id="vf-a" name="qty" type="number"></div><span class="me-error-msg"></span></div><div class="me-field"><label class="me-label" for="vf-b">Email</label><div class="me-anchor"><input id="vf-b" name="email"></div><span class="me-error-msg"></span></div></form>`);
+      window.__vf = ME.validate.form(document.querySelector('#vf-form'), { qty: { required: true, min: 1, max: 10 }, email: { required: true, pattern: '^[^@]+@[^@]+$' } });
+    });
+    expect(await page.evaluate(() => window.__vf.check())).toBe(false);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('vf-a');
+    await expect(page.locator('#vf-a').locator('xpath=ancestor::div[contains(@class,"me-field")]')).toHaveAttribute('data-signal', 'err');
+    await page.fill('#vf-a', '5'); await page.fill('#vf-b', 'a@b.co');
+    expect(await page.evaluate(() => window.__vf.check())).toBe(true);
+    await page.evaluate(() => window.__vf.destroy());
+    expect(await page.evaluate(() => document.querySelector('#vf-a').getAttribute('aria-invalid'))).toBeNull();
+  });
+});
+
 test.describe('library design rules', () => {
   test('nothing in the new components exceeds the 4px radius cap', async ({ page }) => {
     await app(page, '#app-components');

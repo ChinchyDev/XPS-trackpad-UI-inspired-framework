@@ -15,6 +15,7 @@
      ME.split(el, opts)               split footer with a neutral state (click the chosen side again, or Esc, to undo)
      ME.toast(msg, opts)              notch notification, one at a time; opts {signal, action, ms}
      ME.table(table, opts)            sortable th[data-sort] + data-filter input on a .me-table
+     ME.validate(input, rules)        .me-field err state; ME.validate.form(form, schema) checks all + focuses first invalid
      ME.theme                        data-theme="dark"|"light": get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
    ========================================================================== */
 (() => {
@@ -647,6 +648,60 @@ function table(tbl, o = {}) {
   tbl._meTable = api; return api;
 }
 
+/* ---------------------------------------------------------------- validate */
+/* Field-state helper for the .me-field contract (edgelit.css does the visuals): on failure the
+   closest .me-field gets data-signal="err" (hint hides, .me-error-msg shows), the input gets
+   aria-invalid and aria-describedby pointing at the message. Valid input clears it live.
+   rules: { required, pattern (RegExp|string), min, max, message (string or {rule: text}), onChange(ok) }.
+   min/max compare numerically for number-ish values, string length otherwise. */
+function validate(input, rules = {}) {
+  const field = input.closest('.me-field'), msg = field?.querySelector('.me-error-msg');
+  let msgId = msg?.id;
+  if (msg && !msgId) { msgId = nid('me-err'); msg.id = msgId; }
+  const hint = field?.querySelector('.me-hint');
+  const describedby = () => { const ids = [hint?.id, msgId].filter(Boolean); ids.length ? input.setAttribute('aria-describedby', ids.join(' ')) : input.removeAttribute('aria-describedby'); };
+  describedby();
+  const per = typeof rules.message === 'object' && rules.message !== null ? rules.message : {};
+  const MSG = { required: 'This field is required.', pattern: 'Check the format and try again.', min: 'Value is too small.', max: 'Value is too large.' };
+  const text = k => typeof rules.message === 'string' ? rules.message : (per[k] || MSG[k]);
+  const numeric = () => { const n = +input.value; return input.type === 'number' || (input.value.trim() !== '' && !isNaN(n)) ? n : null; };
+  function fail(k) {
+    if (field) field.dataset.signal = 'err';
+    input.setAttribute('aria-invalid', 'true');
+    if (msg) msg.textContent = text(k);
+    return k;
+  }
+  function pass() {
+    if (field?.dataset.signal === 'err') delete field.dataset.signal;
+    input.removeAttribute('aria-invalid');
+    if (msg) msg.textContent = '';
+  }
+  function check() {
+    const v = input.value, t = v.trim(), n = numeric(), pat = rules.pattern && (rules.pattern instanceof RegExp ? rules.pattern : new RegExp(rules.pattern));
+    const bad = rules.required && !t ? 'required' : pat && !pat.test(v) ? 'pattern' : n !== null && rules.min != null && n < +rules.min ? 'min' : n !== null && rules.max != null && n > +rules.max ? 'max' : n === null && rules.min != null && t.length < +rules.min ? 'min' : n === null && rules.max != null && t.length > +rules.max ? 'max' : null;
+    bad ? fail(bad) : pass();
+    rules.onChange?.(!bad);
+    fire(input, 'me-validate', { valid: !bad });
+    return !bad;
+  }
+  const onInput = () => { if (input.getAttribute('aria-invalid') === 'true') check(); };   // live-clear once invalid; don't yell on first keystroke
+  const onBlur = () => check();
+  input.addEventListener('input', onInput); input.addEventListener('blur', onBlur);
+  return { check, destroy() { input.removeEventListener('input', onInput); input.removeEventListener('blur', onBlur); pass(); describedby(); } };
+}
+/* validate.form(form, { name: rules }) — schema keys are input names; check() validates all and focuses the first invalid. */
+validate.form = (form, schema = {}) => {
+  const vs = Object.entries(schema).map(([name, rules]) => { const input = form.elements[name]; return input ? { input, v: validate(input, rules) } : null; }).filter(Boolean);
+  return {
+    check() {
+      let ok = true, first = null;
+      for (const { input, v } of vs) { const good = v.check(); if (!good) { ok = false; first ??= input; } }
+      first?.focus(); return ok;
+    },
+    destroy() { vs.forEach(x => x.v.destroy()); },
+  };
+};
+
 /* ------------------------------------------------------------------- theme */
 /* data-theme="dark"|"light" on <html> (tokens.css does the rest). set() persists to localStorage;
    apply() restores the saved choice, else follows prefers-color-scheme, else dark.
@@ -680,6 +735,6 @@ function init() {
   }));
   $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme.get())));
 }
-window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, table, theme, init };
+window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, table, validate, theme, init };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

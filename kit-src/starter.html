@@ -76,7 +76,8 @@
   dlg.addEventListener('click', e => { if (e.target.closest('[data-close]')) dlg.close(); });
   ME.split($('#sp'));
   $('#sp').addEventListener('click', e => { if (e.target.closest('button')) dlg.close(); });
-  $('#save').addEventListener('click', () => { const bad = !$('#name').value.trim(); $('#f-name').toggleAttribute('data-signal', bad); if (bad) $('#f-name').dataset.signal = 'err'; $('#name').setAttribute('aria-invalid', bad); });
+  const nameV = ME.validate($('#name'), { required: true, message: 'Enter a name to continue.' });
+  $('#save').addEventListener('click', () => nameV.check());
 </script>
 </body>
 </html>
