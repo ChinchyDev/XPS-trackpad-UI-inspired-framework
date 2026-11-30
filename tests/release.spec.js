@@ -19,18 +19,21 @@ test.describe('package contents', () => {
     expect(buf).not.toMatch(/\.woff2?|\.ttf|\.otf/i);
     expect(buf).toContain('EdgeLit/README.md');
   });
-  test('no font file anywhere in the folder, no fonts/ directory, no local font import', () => {
+  test('no font file anywhere in the folder, no fonts/ directory, Google Fonts opt-in only', () => {
     expect(walk(pkg).filter(f => /\.(woff2?|ttf|otf|eot)$/i.test(f))).toEqual([]);
     expect(fs.existsSync(path.join(pkg, 'fonts'))).toBe(false);
     const css = fs.readFileSync(path.join(pkg, 'edgelit.css'), 'utf8');
     expect(css).not.toMatch(/fonts\/fonts\.css/);
-    expect(css).toMatch(/@import url\("https:\/\/fonts\.googleapis\.com\/css2\?family=Cormorant\+Garamond[^"]*Jost/);
+    // Google Fonts is opt-in: not imported by default in the release package
+    expect(css).not.toMatch(/@import url\("https:\/\/fonts\.googleapis\.com/);
   });
   test('docs, notice and licence are there and nothing is called monoedge any more', () => {
-    for (const f of ['README.md', 'DESIGN.md', 'docs/USER-GUIDE.md', 'docs/HOW-IT-WORKS.md', 'NOTICE.md', 'LICENSE.txt', 'examples/starter.html', 'examples/garden.html', 'examples/dashboard.html']) expect(fs.existsSync(path.join(pkg, f)), f).toBe(true);
-    for (const f of walk(pkg).filter(f => /\.(md|txt|html|css|js)$/.test(f))) expect(fs.readFileSync(f, 'utf8'), path.relative(pkg, f)).not.toMatch(/monoedge/i);
-    expect(fs.readFileSync(path.join(pkg, 'DESIGN.md'), 'utf8')).toMatch(/Google Fonts/);
-    expect(fs.readFileSync(path.join(pkg, 'DESIGN.md'), 'utf8')).not.toMatch(/<!--\/?(local|online)-->|fonts\/fonts\.css/);
+    for (const f of ['README.md', 'DESIGN.md', 'docs/USER-GUIDE.md', 'docs/HOW-IT-WORKS.md', 'NOTICE.md', 'LICENSE.txt', 'sri-hashes.json', 'examples/starter.html', 'examples/garden.html', 'examples/dashboard.html']) expect(fs.existsSync(path.join(pkg, f)), f).toBe(true);
+    for (const f of walk(pkg).filter(f => /\.(md|txt|html|css|js|json)$/.test(f))) expect(fs.readFileSync(f, 'utf8'), path.relative(pkg, f)).not.toMatch(/monoedge/i);
+    const design = fs.readFileSync(path.join(pkg, 'DESIGN.md'), 'utf8');
+    expect(design).toMatch(/Google Fonts/);
+    expect(design).toMatch(/opt-in only/);
+    expect(design).not.toMatch(/<!--\/?(local|online)-->|fonts\/fonts\.css/);
   });
   test('every local file the CSS, the docs and the examples refer to is in the package', () => {
     const css = fs.readFileSync(path.join(pkg, 'edgelit.css'), 'utf8');
@@ -39,6 +42,21 @@ test.describe('package contents', () => {
       const h = fs.readFileSync(path.join(pkg, 'examples', e + '.html'), 'utf8');
       for (const m of h.matchAll(/(?:href|src)="(\.\.\/[^"#]+)"/g)) expect(fs.existsSync(path.join(pkg, 'examples', m[1])), `${e}: ${m[1]}`).toBe(true);
     }
+  });
+  test('SRI hashes are present and valid', () => {
+    const sriPath = path.join(pkg, 'sri-hashes.json');
+    expect(fs.existsSync(sriPath)).toBe(true);
+    const sri = JSON.parse(fs.readFileSync(sriPath, 'utf8'));
+    expect(Object.keys(sri).length).toBeGreaterThan(0);
+    // Check that hashes are valid SHA-384 format
+    for (const [file, hash] of Object.entries(sri)) {
+      expect(hash).toMatch(/^sha384-[A-Za-z0-9+/=]+$/);
+    }
+    // Verify one hash matches the actual file
+    const crypto = require('crypto');
+    const cssContent = fs.readFileSync(path.join(pkg, 'edgelit.css'));
+    const expectedHash = 'sha384-' + crypto.createHash('sha384').update(cssContent).digest('base64');
+    expect(sri['edgelit.css']).toBe(expectedHash);
   });
   test('the version in the docs matches package.json', () => {
     expect(fs.readFileSync(path.join(pkg, 'README.md'), 'utf8')).toContain(`Version ${version}.`);

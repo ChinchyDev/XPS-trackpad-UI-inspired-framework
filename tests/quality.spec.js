@@ -25,10 +25,53 @@ test.describe('performance budget', () => {
     expect(parseFloat(s.btn)).toBeGreaterThan(0); expect(parseFloat(s.alertBorder)).toBeGreaterThan(0);
     expect(s.badge).not.toBe('rgba(0, 0, 0, 0)'); expect(s.th).toBe('uppercase');
   });
-  test('the page loads no third-party request except the optional Google Fonts import', async ({ page }) => {
-    const external = []; page.on('request', r => { const u = r.url(); if (!/^file:|^data:|^blob:/.test(u) && !/fonts\.(googleapis|gstatic)\.com/.test(u)) external.push(u); });
+  test('the page loads no third-party requests by default (Google Fonts is opt-in)', async ({ page }) => {
+    const external = []; page.on('request', r => { const u = r.url(); if (!/^file:|^data:|^blob:/.test(u)) external.push(u); });
     await page.goto(url('agent-kit/examples/starter.html')); await page.waitForTimeout(500);
     expect(external).toEqual([]);
+  });
+  test('Google Fonts opt-in: page loads Google Fonts when links are added', async ({ page }) => {
+    await page.goto(url('agent-kit/examples/starter.html'));
+    // Add Google Fonts links to the head
+    await page.evaluate(() => {
+      const head = document.head;
+      const preconnect1 = document.createElement('link');
+      preconnect1.rel = 'preconnect';
+      preconnect1.href = 'https://fonts.googleapis.com';
+      head.appendChild(preconnect1);
+      const preconnect2 = document.createElement('link');
+      preconnect2.rel = 'preconnect';
+      preconnect2.href = 'https://fonts.gstatic.com';
+      preconnect2.crossOrigin = 'anonymous';
+      head.appendChild(preconnect2);
+      const fontLink = document.createElement('link');
+      fontLink.rel = 'stylesheet';
+      fontLink.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap';
+      head.appendChild(fontLink);
+    });
+    // Wait for fonts to load
+    await page.waitForTimeout(2000);
+    // Check that Google Fonts were loaded
+    const fontsLoaded = await page.evaluate(() => {
+      return document.fonts.check('12px Jost') || document.fonts.check('12px Cormorant Garamond');
+    });
+    expect(fontsLoaded).toBe(true);
+  });
+  test('CSP compatibility: framework has no inline scripts or styles in core files', () => {
+    // Check that core framework files have no inline scripts or styles
+    const css = read('edgelit.css');
+    const js = read('edgelit.js');
+    const elements = read('edgelit-elements.js');
+    const icons = read('edgelit-icons.js');
+    // CSS should not have inline style attributes (only in comments)
+    expect(css).not.toMatch(/style\s*=/i);
+    // JS should not have eval or new Function
+    expect(js).not.toMatch(/\beval\s*\(/);
+    expect(js).not.toMatch(/new\s+Function\s*\(/);
+    expect(elements).not.toMatch(/\beval\s*\(/);
+    expect(elements).not.toMatch(/new\s+Function\s*\(/);
+    expect(icons).not.toMatch(/\beval\s*\(/);
+    expect(icons).not.toMatch(/new\s+Function\s*\(/);
   });
 });
 

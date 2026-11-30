@@ -23,6 +23,19 @@ Design system: follow agent-kit/DESIGN.md for all UI work (EdgeLit). Its hard ru
 - `edgelit.css`, `edgelit.js`, `edgelit-elements.js`, `edgelit-icons.js`: the working framework (keep `dist/`, `fonts/`, `icons/` next to them).
 - `tokens.json`, `tailwind.preset.js`: the same tokens for other tools.
 - `examples/starter.html`: a complete page that already follows every rule; open it in a browser.
+- `fonts/OFL-Jost.txt`, `fonts/OFL-Cormorant.txt`: SIL Open Font License 1.1 texts for the bundled fonts.
+- `LICENSE-FONTS.md`: font licence summary.
+
+## Fonts and privacy
+
+EdgeLit uses self-hosted fonts by default (Jost and Cormorant Garamond). Google Fonts is **opt-in only** to avoid sending visitor IP addresses to Google. To opt-in, add the Google Fonts links before `edgelit.css` (see `DESIGN.md` section 5 or `USER-GUIDE.md` section "Fonts and privacy").
+
+## Security
+
+For production use, consider these security headers (see `USER-GUIDE.md` section "Security headers"):
+- Content Security Policy (CSP)
+- Subresource Integrity (SRI) - use `sri-hashes.json` from the release package
+- Other recommended headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy)
 
 Open `examples/starter.html` directly from disk: no server or build step is needed.
 

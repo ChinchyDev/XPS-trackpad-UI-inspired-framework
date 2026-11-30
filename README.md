@@ -86,6 +86,8 @@ npm install
 npm test                 # Playwright suite: layout, accessibility, RTL, tokens, release
 npm run build            # icons, tokens, colour fallback, agent kit
 npm run build:release    # release/EdgeLit-<version>.zip
+npm run build:sri        # generate SRI hashes for CDN use
+npm run version:bump patch|minor|major  # bump version and update related files
 ```
 
 Playwright on this project uses persistent browser profiles (see `fixtures.js`); import `{ test, expect }` from there rather than from `@playwright/test`.
@@ -97,3 +99,7 @@ Current Chrome, Edge, Firefox and Safari (roughly 2023 and later). It uses casca
 ## Licence
 
 [MIT](LICENSE). The bundled fonts keep their own licence (SIL Open Font License 1.1); see [`docs-src/NOTICE.md`](docs-src/NOTICE.md).
+
+## Privacy
+
+EdgeLit uses self-hosted fonts by default. Google Fonts is available as an opt-in for potentially better font rendering (see `docs-src/USER-GUIDE.md` section "Fonts and privacy").

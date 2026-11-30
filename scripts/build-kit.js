@@ -8,7 +8,8 @@ const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'icons/sprite.svg',
   'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/tailwind.preset.js',
-  'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2'];
+  'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2',
+  'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt'];
 // kit file name -> source (flattened where the framework expects it at the top level)
 const RENAME = { 'dist/tokens.json': 'tokens.json', 'dist/tailwind.preset.js': 'tailwind.preset.js' };
 
@@ -33,9 +34,8 @@ function iconsList() {
   return [...rd('icons/sprite.svg').matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => '`' + m[1] + '`').join(', ');
 }
 
-const FONT_FILES = f => f.startsWith('fonts/');
-const GOOGLE_ONLY = css => css.replace(/@import url\("fonts\/fonts\.css"\);[^\n]*\n/, '').replace(/ *\/\* online mode:[^*]*\*\//, '');
-/** variant 'kit' (agent-kit/: offline fonts bundled) or 'release' (the zip: no fonts, Google Fonts online only). */
+const FONT_FILES = f => f.startsWith('fonts/') && !f.endsWith('.txt');
+/** variant 'kit' (agent-kit/: offline fonts bundled) or 'release' (the zip: no fonts, Google Fonts opt-in only). */
 function build(variant = 'kit') {
   const online = variant === 'release';
   const pkg = JSON.parse(rd('package.json'));
@@ -43,7 +43,15 @@ function build(variant = 'kit') {
   const design = strip(rd('kit-src/DESIGN.template.md'), online ? 'online' : 'local', online ? 'local' : 'online').replace('{{version}}', pkg.version || '0.0.0').replace('{{tokens}}', tokensSection()).replace('{{icons}}', iconsList());
   const files = new Map();
   for (const f of FILES) { if (online && FONT_FILES(f)) continue; files.set(RENAME[f] || f, fs.readFileSync(path.join(root, f))); }
-  if (online) files.set('edgelit.css', Buffer.from(GOOGLE_ONLY(rd('edgelit.css'))));
+  if (online) {
+    // Remove both local font import and Google Fonts comment for release (Google Fonts is opt-in via HTML)
+    let css = rd('edgelit.css');
+    // Remove the local fonts.css import line
+    css = css.replace(/@import url\("fonts\/fonts\.css"\);[^\n]*\n/, '');
+    // Remove the Google Fonts comment block (from "/* Google Fonts" to "*/")
+    css = css.replace(/\/\* Google Fonts[\s\S]*?\*\//g, '');
+    files.set('edgelit.css', Buffer.from(css));
+  }
   files.set('DESIGN.md', design);
   if (!online) { files.set('README.md', rd('kit-src/README.md')); files.set('LICENSE-FONTS.md', rd('kit-src/LICENSE-FONTS.md')); }
   files.set('examples/starter.html', rd('kit-src/starter.html'));

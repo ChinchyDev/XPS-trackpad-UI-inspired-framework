@@ -10,7 +10,12 @@
 @layer reset, tokens, base, components, utilities;
 
 @import url("fonts/fonts.css");   /* self-hosted: works offline */
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap");   /* online mode: declared last so it takes priority; if it cannot load, the local faces above are used */
+/* Google Fonts removed for privacy. To opt-in to Google Fonts (sends visitor IPs to Google),
+   add this import BEFORE edgelit.css in your HTML:
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+   The local self-hosted fonts will be used as fallback if Google Fonts fails to load. */
 @import url("dist/tokens.css") layer(tokens);   /* generated: see scripts/build-tokens.js */
 @import url("dist/fallback.css");               /* generated: color-mix() fallback for older Safari / Firefox, see scripts/build-fallback.js */
 

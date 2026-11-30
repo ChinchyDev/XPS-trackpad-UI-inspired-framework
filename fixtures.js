@@ -4,7 +4,9 @@
 // never from '@playwright/test'.
 const base = require('@playwright/test');
 const path = require('path');
-const project = path.basename(__dirname).replace(/\W+/g, '-');
+const crypto = require('crypto');
+// Use a hash of the full path to avoid conflicts if multiple repos have the same name
+const project = crypto.createHash('md5').update(__dirname).digest('hex').slice(0, 8);
 
 exports.test = base.test.extend({
   context: async ({}, use, testInfo) => {

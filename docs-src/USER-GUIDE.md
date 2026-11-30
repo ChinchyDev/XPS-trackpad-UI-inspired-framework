@@ -14,7 +14,48 @@ See the snippet in `README.md`. Three things people forget:
 2. `<script src="edgelit-icons.js">` must be the *first* thing inside `<body>` if you use icons.
 3. Keep the `dist/` and `icons/` folders next to `edgelit.css`.
 
+### Security headers
+
+For production use, consider these security headers:
+
+**Content Security Policy (CSP):**
+EdgeLit has no inline scripts or styles in the core framework, making it CSP-friendly. If you use Google Fonts (opt-in), add:
+```
+Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'
+```
+If you don't use Google Fonts, remove the `https://fonts.googleapis.com` and `https://fonts.gstatic.com` from the CSP.
+
+**Subresource Integrity (SRI):**
+If you host the framework files on a CDN, use SRI hashes to prevent tampering. The release package includes `sri-hashes.json` with pre-computed SHA-384 hashes. To generate hashes for your own build:
+```bash
+npm run build:sri
+```
+Then use the hashes in your HTML:
+```html
+<link rel="stylesheet" href="edgelit.css" integrity="sha384-HASH_FROM_SRI_JSON">
+<script src="edgelit.js" integrity="sha384-HASH_FROM_SRI_JSON"></script>
+```
+
+**Other recommended headers:**
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY` (or `SAMEORIGIN` if needed)
+- `Referrer-Policy: strict-origin-when-cross-origin`
+
 Switch theme with `document.documentElement.dataset.theme = 'light' | 'dark'`. Switch direction with `dir="rtl"` on `<html>`. Switch density with `data-density="compact"` or `"roomy"` on any container.
+
+### Fonts and privacy
+
+EdgeLit uses self-hosted fonts (Jost and Cormorant Garamond) that work offline. **Google Fonts is not loaded by default** to avoid sending visitor IP addresses to Google.
+
+To opt-in to Google Fonts (for potentially better font rendering on certain devices), add these lines BEFORE the `edgelit.css` link in your HTML `<head>`:
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+```
+
+The self-hosted fonts will be used as fallback if Google Fonts fails to load. This is a privacy trade-off: Google receives visitor IP addresses and basic browser information.
 
 ## 3. Layout
 
@@ -160,6 +201,6 @@ The complete list (16 rules with reasons) and a pre-flight checklist are in `DES
 | Page looks unstyled or tiny | Missing `<body class="me">`, or `dist/` is not next to `edgelit.css` |
 | Icons missing | `edgelit-icons.js` is not the first child of `<body>`, or it did not load |
 | My CSS does not override | Put it in a normal `<style>` or stylesheet; un-layered CSS always wins. Do not use `!important` |
-| Fonts look different offline | Fonts load from Google Fonts; offline uses system fonts |
+| Fonts look different offline | Fonts load from self-hosted files by default; add Google Fonts links (see "Fonts and privacy") for online rendering |
 | A popover (calendar, suggestions) looks wrong | Use `ME.datepicker` / `ME.combobox` (or the `<me-*>` elements) rather than hand-rolling: they mount in the browser's top layer and inside open dialogs automatically |
 | Right-to-left looks wrong | Use logical CSS in your own styles (`margin-inline-start`, `text-align: start`), never `left` / `right` |

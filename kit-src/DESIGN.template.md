@@ -78,11 +78,45 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 ## 5. Typography, space, motion
 
 - **UI:** Jost (`--font-ui`), weights 300 to 600. **Titles, big figures, brand:** Cormorant Garamond (`--font-display`), weights 500 to 700.
+- **Fonts are self-hosted** (in `fonts/fonts.css`) for offline use and privacy. Google Fonts is **opt-in only** for potentially better rendering on certain devices. To opt-in, add these links BEFORE `edgelit.css` in your HTML `<head>`:
+  ```html
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  ```
+  **Privacy note:** Google Fonts sends visitor IP addresses and basic browser information to Google. The self-hosted fonts work fine offline and are the default.
 - **Base size is small on purpose: 12px / 18px, `letter-spacing: .02em`** (set by `.me`). Don't enlarge body text to "fix" it; use hierarchy (display serif titles, big stat figures, wide-tracked labels) instead.
 - **Labels / meta:** small, uppercase, wide-tracked (`.me-label`). **Titles:** `.me-title` (display serif). **Big numbers:** `.me-stat-value`. **Body text:** normal case, comfortable line height. Numbers in tables right/end-aligned in `.num` columns with tabular figures (`.me-num`).
 - **Spacing** is a 4px scale: 4, 8, 12, 16, 24, 32 (`--space-*`). Panel padding is 16 to 24; gaps between sections 24.
 - **Motion:** `--ease` and `--dur`. Everything honours `prefers-reduced-motion` (no orbit, no fades; states still change). Loading uses the orbiting edge light or `.me-skeleton`, never a spinner circle.
 - **Direction:** the layout is RTL-safe. Use logical CSS (`margin-inline-start`, `inset-inline-end`, `text-align: start`); never `left`/`right`/`text-align:left`. Mirror direction-bearing icons with `data-flip`. Multiply horizontal offsets by `var(--dir)`.
+
+### Security headers
+
+For production use, consider these security headers:
+
+**Content Security Policy (CSP):**
+EdgeLit has no inline scripts or styles in the core framework, making it CSP-friendly. If you use Google Fonts (opt-in), add:
+```
+Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'
+```
+If you don't use Google Fonts, remove the `https://fonts.googleapis.com` and `https://fonts.gstatic.com` from the CSP.
+
+**Subresource Integrity (SRI):**
+If you host the framework files on a CDN, use SRI hashes to prevent tampering. The release package includes `sri-hashes.json` with pre-computed SHA-384 hashes. To generate hashes for your own build:
+```bash
+npm run build:sri
+```
+Then use the hashes in your HTML:
+```html
+<link rel="stylesheet" href="edgelit.css" integrity="sha384-HASH_FROM_SRI_JSON">
+<script src="edgelit.js" integrity="sha384-HASH_FROM_SRI_JSON"></script>
+```
+
+**Other recommended headers:**
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY` (or `SAMEORIGIN` if needed)
+- `Referrer-Policy: strict-origin-when-cross-origin`
 
 ## 6. Using the framework (Mode A)
 
