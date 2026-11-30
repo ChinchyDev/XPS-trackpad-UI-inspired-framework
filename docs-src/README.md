@@ -72,4 +72,4 @@ Change the accent colour (default cyan) by setting four variables, in both theme
 
 Put that in your own stylesheet *after* `edgelit.css` (your CSS always wins over the framework's layers). Check that your text colour has 4.5:1 contrast against the panel colour.
 
-Version 1.2.0. Released under the MIT License (see `LICENSE.txt`).
+Version 1.3.0. Released under the MIT License (see `LICENSE.txt`).
