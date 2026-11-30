@@ -177,6 +177,7 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   ```
+  
   **Privacy note:** Google Fonts sends visitor IP addresses and basic browser information to Google. The self-hosted fonts work fine offline and are the default.
 - **Base size is small on purpose: 12px / 18px, `letter-spacing: .02em`** (set by `.me`). Don't enlarge body text to "fix" it; use hierarchy (display serif titles, big stat figures, wide-tracked labels) instead.
 - **Labels / meta:** small, uppercase, wide-tracked (`.me-label`). **Titles:** `.me-title` (display serif). **Big numbers:** `.me-stat-value`. **Body text:** normal case, comfortable line height. Numbers in tables right/end-aligned in `.num` columns with tabular figures (`.me-num`).
@@ -344,7 +345,8 @@ Destructive confirmation: `data-signal="err" data-lit="t r l"`, title with `.me-
 | `ME.scroll(el)` / `data-me-scroll` | lit accent thumb + edge lights; native scrolling kept |
 | `ME.split(el)` | split footer with neutral state (click chosen side again or Esc) |
 | `ME.icon(name, size, flip)` | `<svg>` markup for a sprite icon |
-| `ME.init()` | runs on load: wires `[data-me-scroll]`, `.me-tabs`/`.me-rail` overflow, `.me-toolbar`. Everything else you call yourself |
+| `ME.theme` | `get()` / `set('dark'\|'light')` / `toggle()` / `apply()` — persisted theme, `prefers-color-scheme` fallback; declarative `[data-theme-toggle]` and `[data-theme-group] > [data-theme-value]` |
+| `ME.init()` | runs on load: wires `[data-me-scroll]`, `.me-tabs`/`.me-rail` overflow, `.me-toolbar`, theme hooks. Everything else you call yourself |
 
 **Custom elements** (`edgelit-elements.js`): `<me-icon name="plus" size="lg" flip label="Add">`, `<me-chart>`, `<me-scroll>`, `<me-date label name value min max time>`, `<me-combobox label name options multi custom value>`, `<me-switch label name checked>`. Light DOM; real inputs are inside, so forms and screen readers just work.
 

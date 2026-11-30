@@ -48,9 +48,13 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `DESIGN.md` | The full design specification (the rules, every token, every component). It is also written so you can hand it to an AI agent: *"Read DESIGN.md, then build X in the EdgeLit style."* |
 | `NOTICE.md`, `LICENSE.txt` | MIT licence and font notice |
 
-## Fonts need internet
+## Fonts are opt-in
 
-EdgeLit uses **Jost** (interface) and **Cormorant Garamond** (titles and big numbers) from Google Fonts. They load automatically when you are online. This zip does not include the font files. Offline, the page falls back to Futura / Century Gothic / Segoe UI and Georgia: it still looks right, just less refined. (If you need fully offline fonts, download the two families from fonts.google.com and add `@font-face` rules; both are free under the SIL Open Font License.)
+This zip bundles **no font files**. EdgeLit is designed for **Jost** (interface) and **Cormorant Garamond** (titles and big numbers); until you add them, pages use the fallback stacks (Futura / Century Gothic / Segoe UI and Georgia) and still look right, just less refined. Three options, all free under the SIL Open Font License:
+
+1. **Google Fonts (opt-in):** add the preconnect + stylesheet links shown in `DESIGN.md` before `edgelit.css`. Note this sends visitor IPs to Google.
+2. **Self-host:** download the woff2 files from fonts.google.com, keep them in your project, and add `@font-face` rules.
+3. **Nothing:** the fallbacks are part of the design.
 
 ## Browsers
 

@@ -34,7 +34,7 @@ function iconsList() {
   return [...rd('icons/sprite.svg').matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => '`' + m[1] + '`').join(', ');
 }
 
-const FONT_FILES = f => f.startsWith('fonts/') && !f.endsWith('.txt');
+const FONT_FILES = f => f.startsWith('fonts/');
 /** variant 'kit' (agent-kit/: offline fonts bundled) or 'release' (the zip: no fonts, Google Fonts opt-in only). */
 function build(variant = 'kit') {
   const online = variant === 'release';

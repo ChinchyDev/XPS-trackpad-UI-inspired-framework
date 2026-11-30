@@ -13,6 +13,7 @@
      ME.icon(name, size)              <svg> markup for a sprite icon
      ME.scroll(el, opts)              lit thumb + edge lights on a scroller (or data-me-scroll)
      ME.split(el, opts)               split footer with a neutral state (click the chosen side again, or Esc, to undo)
+     ME.theme                        data-theme="dark"|"light": get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
    ========================================================================== */
 (() => {
 'use strict';
@@ -553,11 +554,39 @@ function split(el, o = {}) {
   return { set, get chosen() { return el.dataset.chosen || null; } };
 }
 
+/* ------------------------------------------------------------------- theme */
+/* data-theme="dark"|"light" on <html> (tokens.css does the rest). set() persists to localStorage;
+   apply() restores the saved choice, else follows prefers-color-scheme, else dark.
+   Declarative hooks (bound in init): [data-theme-toggle] flips; [data-theme-group] > [data-theme-value="dark"|"light"] picks. */
+const THEME_KEY = 'edgelit-theme';
+const theme = {
+  get() { const t = document.documentElement.dataset.theme; return t === 'light' ? 'light' : 'dark'; },
+  set(t, persist = true) {
+    t = t === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    if (persist) try { localStorage.setItem(THEME_KEY, t); } catch (_) {}
+    fire(document.documentElement, 'me-theme', t);
+    $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === t)));
+  },
+  toggle(persist) { theme.set(theme.get() === 'dark' ? 'light' : 'dark', persist !== false); },
+  apply() {
+    let t = null;
+    try { t = localStorage.getItem(THEME_KEY); } catch (_) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    theme.set(t, false);
+  }
+};
+
 function init() {
   $$('[data-me-scroll]').forEach(v => scroll(v, { edges: v.dataset.meScroll || 'auto' }));
   $$('.me-tabs, .me-rail').forEach(tabsOverflow);
   $$('.me-toolbar').forEach(toolbar);
+  $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => theme.toggle()));
+  $$('[data-theme-group]').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('[data-theme-value]'); if (b) theme.set(b.dataset.themeValue);
+  }));
+  $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme.get())));
 }
-window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, init };
+window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, theme, init };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

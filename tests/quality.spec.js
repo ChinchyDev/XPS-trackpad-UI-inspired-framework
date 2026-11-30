@@ -115,6 +115,44 @@ test.describe('user preferences', () => {
   });
 });
 
+test.describe('theme: light / dark is toggleable and remembered', () => {
+  test('ME.theme.set flips data-theme, persists to localStorage, and apply() restores it', async ({ page }) => {
+    await page.goto(url('agent-kit/examples/starter.html'));
+    await page.evaluate(() => localStorage.removeItem('edgelit-theme'));
+    const api = await page.evaluate(() => ({ has: !!ME.theme, get: ME.theme.get(), set: typeof ME.theme.set }));
+    expect(api.has).toBe(true); expect(api.set).toBe('function');
+    await page.evaluate(() => ME.theme.set('light'));
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
+    expect(await page.evaluate(() => localStorage.getItem('edgelit-theme'))).toBe('light');
+    await page.reload();
+    await page.evaluate(() => ME.theme.apply());
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
+    await page.evaluate(() => { ME.theme.set('dark'); localStorage.removeItem('edgelit-theme'); });
+  });
+  test('declarative hooks: [data-theme-toggle] flips and group buttons pick + reflect state', async ({ page }) => {
+    // Inject the hooks before edgelit.js init() runs (init binds them on DOMContentLoaded)
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.body.insertAdjacentHTML('beforeend',
+          '<button data-theme-toggle id="tt">flip</button>' +
+          '<div data-theme-group role="group" aria-label="Theme">' +
+          '<button data-theme-value="dark" aria-pressed="true">D</button>' +
+          '<button data-theme-value="light" aria-pressed="false">L</button></div>');
+      });
+    });
+    await page.goto(url('agent-kit/examples/starter.html'));
+    await page.evaluate(() => { localStorage.removeItem('edgelit-theme'); ME.theme.set('dark', false); });
+    await page.locator('#tt').click();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
+    expect(await page.evaluate(() => localStorage.getItem('edgelit-theme'))).toBe('light');
+    const pressed = await page.evaluate(() => [...document.querySelectorAll('[data-theme-value]')].map(b => b.getAttribute('aria-pressed')));
+    expect(pressed).toEqual(['false', 'true']);
+    await page.locator('[data-theme-value="dark"]').click();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    await page.evaluate(() => { ME.theme.set('dark', false); localStorage.removeItem('edgelit-theme'); });
+  });
+});
+
 test.describe('locatability: a control may be unboxed, but never unlocatable', () => {
   // At rest, with no hover and no focus, every visible interactive control must show a cue: a border, a visible background, or a lit
   // pseudo-element edge (own, or on its .me-anchor / parent group). Text-only links are exempt (underline) and icon buttons in a framed toolbar are judged by that toolbar.

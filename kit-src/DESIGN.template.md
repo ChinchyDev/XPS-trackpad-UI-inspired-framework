@@ -78,13 +78,14 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 ## 5. Typography, space, motion
 
 - **UI:** Jost (`--font-ui`), weights 300 to 600. **Titles, big figures, brand:** Cormorant Garamond (`--font-display`), weights 500 to 700.
-- **Fonts are self-hosted** (in `fonts/fonts.css`) for offline use and privacy. Google Fonts is **opt-in only** for potentially better rendering on certain devices. To opt-in, add these links BEFORE `edgelit.css` in your HTML `<head>`:
+- <!--local-->**Fonts are self-hosted** (in `fonts/fonts.css`) for offline use and privacy.<!--/local--><!--online-->**Fonts are not bundled** in this package — until you add them, pages use the fallback stacks (Futura / Century Gothic / Segoe UI for UI, Georgia for display).<!--/online--> Google Fonts is **opt-in only** for potentially better rendering on certain devices. To opt-in, add these links BEFORE `edgelit.css` in your HTML `<head>`:
   ```html
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   ```
-  **Privacy note:** Google Fonts sends visitor IP addresses and basic browser information to Google. The self-hosted fonts work fine offline and are the default.
+  <!--online-->Prefer self-hosting? Both families are SIL OFL: download the woff2 files, put them anywhere, and add `@font-face` rules pointing `--font-ui` / `--font-display` at them.<!--/online-->
+  **Privacy note:** Google Fonts sends visitor IP addresses and basic browser information to Google.<!--local--> The self-hosted fonts work fine offline and are the default.<!--/local-->
 - **Base size is small on purpose: 12px / 18px, `letter-spacing: .02em`** (set by `.me`). Don't enlarge body text to "fix" it; use hierarchy (display serif titles, big stat figures, wide-tracked labels) instead.
 - **Labels / meta:** small, uppercase, wide-tracked (`.me-label`). **Titles:** `.me-title` (display serif). **Big numbers:** `.me-stat-value`. **Body text:** normal case, comfortable line height. Numbers in tables right/end-aligned in `.num` columns with tabular figures (`.me-num`).
 - **Spacing** is a 4px scale: 4, 8, 12, 16, 24, 32 (`--space-*`). Panel padding is 16 to 24; gaps between sections 24.
@@ -138,7 +139,7 @@ Then use the hashes in your HTML:
 
 - **Put `class="me"` on `<body>`** (or on one root element that wraps all UI). Without it the framework's base type, canvas background, reduced-motion handling and print styles do not apply. Popovers and dialogs must live inside it.
 <!--local-->- Keep the folder layout: `edgelit.css` imports `fonts/fonts.css`, `dist/tokens.css`, `dist/fallback.css`. Don't move them apart.<!--/local-->
-<!--online-->- Keep the folder layout: `edgelit.css` imports `dist/tokens.css` and `dist/fallback.css`. Don't move them apart. **Fonts load from Google Fonts** (Jost, Cormorant Garamond) through an `@import` at the top of `edgelit.css`, so the first view needs a network connection; offline it falls back to Futura / Century Gothic / Segoe UI and Georgia, and the layout holds.<!--/online-->
+<!--online-->- Keep the folder layout: `edgelit.css` imports `dist/tokens.css` and `dist/fallback.css`. Don't move them apart. This package bundles no font files: add the Google Fonts links above (opt-in) or self-hosted `@font-face` rules; until then the fallback font stacks apply.<!--/online-->
 - **Cascade layers:** `reset < tokens < base < components < utilities`. Your own *un-layered* CSS automatically beats the framework with no specificity fights. Prefer overriding **tokens** (`:root{ --accent:... }`) over overriding components.
 - **No build step is required.** The CSS and JS work from `file://`. JS is only needed for charts, date/combobox/palette/upload/tree/toolbar/wizard/scroll/split, and the custom elements. Buttons, fields, tabs (styling), tables, alerts, badges, panels, modals (`<dialog>`) are CSS only.
 - **Theme switch:** set `data-theme` on `<html>`. The page follows nothing implicitly; decide, or read `prefers-color-scheme` yourself and set it.
@@ -251,7 +252,8 @@ Destructive confirmation: `data-signal="err" data-lit="t r l"`, title with `.me-
 | `ME.scroll(el)` / `data-me-scroll` | lit accent thumb + edge lights; native scrolling kept |
 | `ME.split(el)` | split footer with neutral state (click chosen side again or Esc) |
 | `ME.icon(name, size, flip)` | `<svg>` markup for a sprite icon |
-| `ME.init()` | runs on load: wires `[data-me-scroll]`, `.me-tabs`/`.me-rail` overflow, `.me-toolbar`. Everything else you call yourself |
+| `ME.theme` | `get()` / `set('dark'\|'light')` / `toggle()` / `apply()` — persisted theme, `prefers-color-scheme` fallback; declarative `[data-theme-toggle]` and `[data-theme-group] > [data-theme-value]` |
+| `ME.init()` | runs on load: wires `[data-me-scroll]`, `.me-tabs`/`.me-rail` overflow, `.me-toolbar`, theme hooks. Everything else you call yourself |
 
 **Custom elements** (`edgelit-elements.js`): `<me-icon name="plus" size="lg" flip label="Add">`, `<me-chart>`, `<me-scroll>`, `<me-date label name value min max time>`, `<me-combobox label name options multi custom value>`, `<me-switch label name checked>`. Light DOM; real inputs are inside, so forms and screen readers just work.
 

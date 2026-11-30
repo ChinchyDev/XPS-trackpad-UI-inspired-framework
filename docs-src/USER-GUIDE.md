@@ -41,13 +41,14 @@ Then use the hashes in your HTML:
 - `X-Frame-Options: DENY` (or `SAMEORIGIN` if needed)
 - `Referrer-Policy: strict-origin-when-cross-origin`
 
-Switch theme with `document.documentElement.dataset.theme = 'light' | 'dark'`. Switch direction with `dir="rtl"` on `<html>`. Switch density with `data-density="compact"` or `"roomy"` on any container.
+Switch theme with `ME.theme` (edgelit.js): `ME.theme.set('light')`, `ME.theme.get()`, `ME.theme.toggle()`. The choice persists in `localStorage`; call `ME.theme.apply()` once at startup to restore the saved theme, falling back to `prefers-color-scheme`, then dark. For declarative toggles, add `data-theme-toggle` to a button (flips the theme) or wrap buttons in `data-theme-group` with `data-theme-value="dark"|"light"` (picks a theme and keeps `aria-pressed` in sync). The low-level equivalent is `document.documentElement.dataset.theme = 'light' | 'dark'`. Switch direction with `dir="rtl"` on `<html>`. Switch density with `data-density="compact"` or `"roomy"` on any container.
 
 ### Fonts and privacy
 
-EdgeLit uses self-hosted fonts (Jost and Cormorant Garamond) that work offline. **Google Fonts is not loaded by default** to avoid sending visitor IP addresses to Google.
+EdgeLit is designed for two families: **Jost** (interface) and **Cormorant Garamond** (titles, big numbers). This package bundles **no font files** — until you add fonts, pages use the fallback stacks (Futura / Century Gothic / Segoe UI, Georgia) and still look right, just less refined. Three options:
 
-To opt-in to Google Fonts (for potentially better font rendering on certain devices), add these lines BEFORE the `edgelit.css` link in your HTML `<head>`:
+1. **Self-host (recommended):** download the woff2 files from fonts.google.com (both families are SIL OFL), serve them yourself, and add `@font-face` rules. Works offline, zero third-party requests.
+2. **Google Fonts (opt-in):** add these links BEFORE the `edgelit.css` link in your HTML `<head>`:
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,7 +56,8 @@ To opt-in to Google Fonts (for potentially better font rendering on certain devi
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 ```
 
-The self-hosted fonts will be used as fallback if Google Fonts fails to load. This is a privacy trade-off: Google receives visitor IP addresses and basic browser information.
+   **Privacy trade-off:** Google receives visitor IP addresses and basic browser information.
+3. **Nothing:** the fallbacks are part of the design.
 
 ## 3. Layout
 
@@ -201,6 +203,6 @@ The complete list (16 rules with reasons) and a pre-flight checklist are in `DES
 | Page looks unstyled or tiny | Missing `<body class="me">`, or `dist/` is not next to `edgelit.css` |
 | Icons missing | `edgelit-icons.js` is not the first child of `<body>`, or it did not load |
 | My CSS does not override | Put it in a normal `<style>` or stylesheet; un-layered CSS always wins. Do not use `!important` |
-| Fonts look different offline | Fonts load from self-hosted files by default; add Google Fonts links (see "Fonts and privacy") for online rendering |
+| Fonts look different | This package bundles no fonts — add self-hosted `@font-face` rules or the Google Fonts links (see "Fonts and privacy") |
 | A popover (calendar, suggestions) looks wrong | Use `ME.datepicker` / `ME.combobox` (or the `<me-*>` elements) rather than hand-rolling: they mount in the browser's top layer and inside open dialogs automatically |
 | Right-to-left looks wrong | Use logical CSS in your own styles (`margin-inline-start`, `text-align: start`), never `left` / `right` |

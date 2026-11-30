@@ -4,12 +4,12 @@
 
 ## Fonts
 
-This package contains **no font files**. `edgelit.css` loads two font families from Google Fonts at runtime:
+This package contains **no font files** and loads no fonts by default. EdgeLit is designed for two families that you may add yourself (self-hosted woff2 + `@font-face`, or the opt-in Google Fonts links in the user guide):
 
 - **Jost** (Copyright 2020 The Jost Project Authors)
 - **Cormorant Garamond** (Copyright 2015 The Cormorant Project Authors)
 
-Both are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). Loading them from Google Fonts sends the visitor's IP address and browser information to Google; if that matters for your site, download the families, serve them yourself, and remove the `@import` line at the top of `edgelit.css`.
+Both are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). Loading them from Google Fonts sends the visitor's IP address and browser information to Google; if that matters for your site, serve the files yourself instead.
 
 ## Icons
 

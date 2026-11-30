@@ -71,7 +71,7 @@ About 350 automated tests, in Chromium, Firefox and WebKit: behaviour of every c
 - **No React wrapper.** Custom elements cover it; React 19 supports them natively.
 - **Radius cap 4px, no circles.** Sharp reads as precise; a slight radius invites touch; circles are a different visual language.
 - **Fonts: Jost and Cormorant Garamond.** A geometric sans (quiet, premium) for interface and a high-contrast serif for titles and large numbers, to avoid the "dashboard monospace" look.
-- **Fonts online only in this zip.** They come from Google Fonts (privacy note: that sends visitors' IP addresses to Google; self-host the two families if that matters for your site).
+- **Fonts are opt-in in this zip.** No font files are bundled; Jost and Cormorant Garamond come from Google Fonts links you add yourself (privacy note: that sends visitors' IP addresses to Google) or from self-hosted woff2 files. Fallback stacks apply until then.
 
 ## 7. Extending it
 
