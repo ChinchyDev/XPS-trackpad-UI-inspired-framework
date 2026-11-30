@@ -3,10 +3,12 @@
 > Status: decided, ready to execute. 1.x (currently 1.1.0) is the stable line; nothing here is committed.
 >
 > Decisions locked 2026-11-30: **CLI-only config** (no browser wizard), **config lives in the user's repo** (`edgelit.config.json` + agent overlay), **all six workstreams in scope**, plan format = phased roadmap with per-task file/interface/test detail.
+>
+> Follow-up decisions locked same day: **ship-only** (no npm publish — `node edgelit-init.js` from zip/agent-kit), **release zip ships a subset of examples**, **no `<me-field>` element** (`ME.validate` helper only), **table pagination deferred to 2.1** (unless it falls out trivially), **accent presets decided by the signal-distance gate** (if fewer than 3 survive, revisit seeds before cutting).
 
 ## How to read this
 
-Each phase lists its tasks. A task names the files it creates or modifies, the interfaces other tasks rely on, the tests that prove it, and its acceptance bar. Phases are independently shippable as minor releases; **2.0.0 lands when 2.0a–2.0d are done** (the framework-visible changes). 2.0e (samples) and 2.0f (DX) trail as 2.0.x minors — they showcase and distribute the framework but don't change it.
+Each phase lists its tasks. A task names the files it creates or modifies, the interfaces other tasks rely on, the tests that prove it, and its acceptance bar. Phases ship independently — see **Release plan** below for the version train (1.2.0 icons → 1.3.0 elements → 1.4.0 presets → 2.0.0 config → 2.0.x samples/DX).
 
 ## Global constraints
 
@@ -95,7 +97,7 @@ The CLI must derive accents in a user's project where `culori` isn't installed. 
 
 ### Task A3 — Distribution decision + packaging
 
-- **Decision needed from user:** publish `edgelit` to npm (un-`private` the package or split a tiny `edgelit-cli` package) so `npx edgelit init` works, vs ship-only (`node edgelit-init.js` from the release zip / agent-kit). **Recommendation:** ship-only for 2.0a (repo is private, MIT, audience is friends); design `bin/edgelit.js` so flipping `private:false` + `"bin"` later is a one-line change. The CLI detects how it was invoked and prints the right command in its output.
+- **Ship-only distribution (decided):** no npm publish. The CLI ships as `edgelit-init.js` + `edgelit-color.js` inside the release zip and `agent-kit/`, run via `node edgelit-init.js`. `bin/edgelit.js` is still written with a shebang and a `--version` flag so a future `"bin"`/`private:false` flip is a one-line change — but nothing in 2.0 depends on it. The CLI prints `node edgelit-init.js …` (not `npx edgelit …`) in all user-facing output.
 - **Files:** Modify `package.json` (`files`/`bin` fields prepared but commented or gated), `scripts/build-release.js` (zip gains `edgelit-init.js`, `edgelit-color.js`, `edgelit.config.schema.json`, updated docs), `scripts/build-kit.js` `FILES` list.
 - **Tests:** `tests/release.spec.js` + `tests/kit.spec.js` assert the new files exist in zip/kit and the CLI runs from inside the extracted zip (`node edgelit-init.js --version`).
 - **Acceptance:** release zip is self-contained — CLI works with zero node_modules.
@@ -157,13 +159,13 @@ Every task follows the same shape: **ME helper in `edgelit.js` → styles in `ed
   - `<me-data-table label="Orders" sortable filterable page-size="25">` containing a normal `<table class="me-table">` with `<th data-sort="name|num|date">`; or `ME.table(el)` on any `.me-table`.
   - Sorting: click cycles asc → desc → none; `aria-sort` on the `<th>`; numeric columns (`class="num"` or `data-sort="num"`) sort numerically; empty cells last; stable.
   - Filter: optional `<input>` bound via `data-filter` — case-insensitive substring across cells; shows `.me-empty` row state when nothing matches.
-  - Pagination: optional — reuse the existing `.me-pager`/`ME` pager pattern if one exists in JS; otherwise defer pagination to 2.1 (note it).
+  - Pagination: **deferred to 2.1** (decided) — unless the existing `.me-pager` pattern makes it trivial during implementation; if so it ships, otherwise noted as follow-up.
 - **Tests:** library spec — sort cycles and aria-sort correct, numeric vs string vs date, filter narrows + empty state, RTL column order preserved (logical properties), keyboard: th is a `<button>` so Enter/Space work; a11y axe; garden demo with a realistically sized dataset; visual baselines.
 - **Acceptance:** ecommerce `admin/orders.html` and `admin/products.html` adopt `<me-data-table>` (deletes their hand-rolled sort/filter code — the strongest proof the API fits).
 
 ### Task C4 — `ME.validate` field states
 
-- **Files:** Modify `edgelit.js` (`ME.validate(input, rules)` / `ME.validate.form(form, schema)` — small, no dependency), `edgelit.css` only if `.me-field[data-signal="err"]` needs nothing new (it already exists — likely zero CSS), `edgelit-elements.js` (`<me-field>`? — probably **not**; fields are already declarative HTML, a wrapper adds nothing. Decide: skip the element, ship the helper only, unless implementation reveals a gap).
+- **Files:** Modify `edgelit.js` (`ME.validate(input, rules)` / `ME.validate.form(form, schema)` — small, no dependency), `edgelit.css` only if `.me-field[data-signal="err"]` needs nothing new (it already exists — likely zero CSS), `edgelit-elements.js` (**no `<me-field>` element — decided**: fields are already declarative HTML and a wrapper adds nothing; ship the helper only).
 - **Interfaces:** `ME.validate(input, { required, pattern, min, max, message, onChange })` → wires `.me-field` `data-signal="err"`, `.me-error-msg` text, `aria-invalid`, `aria-describedby`; returns `{ check(): boolean, destroy() }`. `ME.validate.form(form, { fieldName: rules })` runs all, focuses first invalid.
 - **Tests:** library spec — each rule, error message replaces hint per DESIGN.md ("name the fix"), clears on valid input, form-level focuses first error; a11y — `aria-invalid`/`describedby` correct, axe clean; starter.html's hand-rolled `#save` validation (kit-src/starter.template.html from A2) adopts `ME.validate`.
 - **Acceptance:** no example hand-rolls `data-signal="err"` toggling anymore.
@@ -189,7 +191,7 @@ Every task follows the same shape: **ME helper in `edgelit.js` → styles in `ed
 
 ### Task D2 — Accent presets (`[data-accent]`)
 
-- **Files:** Create `tokens/accents/*.json` — one file per preset `{ name, seed }` (candidates: `ember` #f97316-ish, `violet`, `magenta`, `teal`?, `lime`? — **the deriver's signal-distance check (OKLab < 0.08 vs ok/warn/err/info) decides what ships**; amber is probably out (too close to warn), green-family probably out (too close to ok); expect ~4–6 survivors). Create `scripts/build-accents.js`: for each accent file, run `derive()` from `derive-accent.js` against **default** surfaces (and note: user-overridden surfaces aren't covered — document that presets assume stock surfaces, custom surface rebrands use the CLI's deriver), emit `dist/accents.css`:
+- **Files:** Create `tokens/accents/*.json` — one file per preset `{ name, seed }` (candidates: `ember` #f97316-ish, `violet`, `magenta`, `teal`?, `lime`? — **the deriver's signal-distance check (OKLab < 0.08 vs ok/warn/err/info) decides what ships**; amber is probably out (too close to warn), green-family probably out (too close to ok). If fewer than 3 survive, revisit candidate seeds before cutting the feature (decided). Create `scripts/build-accents.js`: for each accent file, run `derive()` from `derive-accent.js` against **default** surfaces (and note: user-overridden surfaces aren't covered — document that presets assume stock surfaces, custom surface rebrands use the CLI's deriver), emit `dist/accents.css`:
   ```css
   [data-accent="ember"], [data-theme="dark"][data-accent="ember"] { --accent: …; --accent-rgb: …; --accent-text: …; --accent-text-rgb: …; }
   [data-theme="light"][data-accent="ember"] { … }
@@ -242,10 +244,10 @@ Every task follows the same shape: **ME helper in `edgelit.js` → styles in `ed
 
 - Document how the localStorage demo maps to a real API: `store.js` boundaries, where fetch calls would slot, cart/order data shapes (`data/orders.json` schema), auth notes. Doc-only task.
 
-### Task E6 — Release zip decision
+### Task E6 — Release zip contents (decided: subset)
 
-- **Files:** `scripts/build-release.js` — decide which examples ship (recommend: starter + ONE showcase, not all five — zip size and focus; or all, they're small static files. Decide with user at release time).
-- **Tests:** `tests/release.spec.js` updated for whatever ships.
+- **Files:** `scripts/build-release.js` — the zip ships **starter + `examples/saas-admin/`** as the flagship showcase (it exercises every 2.0c element, so it's the best "what can EdgeLit do" demo per KB). `docs-site`, `landing`, `rtl`, and `ecommerce` stay repo-only — they're dev/reference material, not zip material. Revisit if the saas-admin grows dependencies the zip can't satisfy.
+- **Tests:** `tests/release.spec.js` updated: asserts zip contains starter + saas-admin, asserts ecommerce/docs-site/landing/rtl are absent.
 
 ---
 
@@ -279,13 +281,40 @@ Every task follows the same shape: **ME helper in `edgelit.js` → styles in `ed
 
 ---
 
-## Cross-cutting: release & versioning
+## Release plan
 
-- **Version:** `npm run version:bump minor` → 2.0.0 when 2.0a–d land; 2.0.x for e/f. `scripts/bump-version.js` already exists — verify it updates `package.json`, kit `{{version}}`, release filename.
-- **CHANGELOG:** create `CHANGELOG.md` (Keep a Changelog format) — doesn't exist yet; 2.0 is the right time. Every phase adds its entry as it ships.
-- **Docs sweep at release:** README (new components, config quickstart — "try it" becomes `edgelit init`), USER-GUIDE (config §, presets §, new components §7), HOW-IT-WORKS (only if architecture changed — colour module extraction maybe), DESIGN.template.md already covered per-phase.
-- **SRI:** `npm run build:sri` regenerates hashes for the zip's CDN section.
-- **npm publish:** decision point (A3). If published: `files` whitelist, `bin`, `prepublishOnly: npm run build && npm run check:build`. If not: document `node edgelit-init.js` flows everywhere instead of `npx`.
+Everything in 2.0 is backwards-compatible (pure additions: new files, new attributes, new elements), so each phase can ship the moment its gate passes — we don't have to hold a big-bang 2.0.0. The release train:
+
+| Release | Contents | Why this version |
+|---|---|---|
+| **1.2.0** | Phase B — icon expansion | Pure addition; ship as soon as B's gate passes, independent of everything else |
+| **1.3.0** | Phase C — new elements (`ME.toast`, `<me-dialog>`/`<me-drawer>`, `<me-data-table>`, `ME.validate`) | New APIs, nothing existing changes |
+| **1.4.0** | Phase D1–D3 — theme/accent/density/motion presets | New `data-theme`/`data-accent`/`data-density`/`data-motion` values; `ME.theme` learns preset ids (additive) |
+| **2.0.0** | Phase A — config CLI + D4 (questionnaire offers presets) + kit/zip/docs updates | Major bump justified: establishes `edgelit.config.json` as the project's source of truth and changes how a project *starts* (`edgelit-init.js init`). D4 can't ship before A anyway |
+| **2.0.x** | Phases E (samples) and F (DX) as they complete | Minor/patch releases; E6's zip subset applies from whichever release first rebuilds the zip |
+
+Rules:
+
+- **A phase ships only when its acceptance criteria pass and the full suite is green** (`npm test` across Chromium/Firefox/WebKit + `npm run check:build`). No partial phases, no "we'll fix it in the next release" for a failing gate.
+- **The 1.x line stays stable.** Users who don't want config/presets never have to upgrade past 1.4.0; nothing in 2.0 removes or renames anything.
+- **Execution order ≠ release order.** We can build A first (it's the headline) but still ship B/C/D as 1.2–1.4 while A is in progress — whichever phase finishes first gets the next available version number. D4 is the only hard ordering constraint (needs A2).
+
+### Per-release checklist (every version, no exceptions)
+
+1. Phase acceptance criteria met; `npm test` + `npm run check:build` green.
+2. `CHANGELOG.md` entry under the new version (Keep a Changelog; create the file at 1.2.0 if it doesn't exist yet — it should exist before the first 2.0 release at latest).
+3. `npm run version:bump <major|minor|patch>` — verify it updates `package.json`, the kit `{{version}}` substitution, and the release filename.
+4. `npm run build` (icons → tokens → fallback → kit) then `npm run build:release` → `release/EdgeLit-<version>.zip`; the release spec smoke-tests the extracted zip.
+5. `npm run build:sri` — regenerate SRI hashes for the CDN section.
+6. Docs sweep for that phase's scope (per-phase tasks already own this; the checklist is the reminder).
+7. Commit, tag `v<version>`. "Release" for now = tagged commit + zip artifact (repo is private; no registry publish — the ship-only decision).
+8. Tick the phase's status in this file.
+
+### Versioning edge cases
+
+- **Hotfix on a shipped release** → patch bump (1.2.1), cherry-pick discipline, same checklist.
+- **A phase slips its gate** → the release train doesn't wait; later phases take the next number. Version numbers track *what shipped*, not *what was planned*.
+- **2.0.0 specifically** gets the full docs sweep (README quickstart becomes `edgelit-init.js init`, USER-GUIDE config section, HOW-IT-WORKS if the colour-module extraction changes the architecture story) — it's the release friends actually read.
 
 ## Sequencing & dependencies
 
@@ -312,10 +341,6 @@ Inputs and conditions the spec implies but no single task's tests fully pin — 
 5. **Preset + stored theme drift:** user picks `midnight`, later upgrades/downgrades framework where the preset was renamed — `ME.theme.apply()` must not silently force dark (D1 allowlist + fallback test).
 6. **`<me-data-table>` mixed data:** numeric-looking strings in a text column, dates in ISO vs locale, RTL — sort correctness is the kind of thing that's subtly wrong (C3 tests must include these fixtures).
 
-## Open questions (need a decision before or during the phase)
+---
 
-1. **npm publish** for `npx edgelit` — ship-only vs publish (A3). Recommendation: ship-only now.
-2. **Which examples ship in the release zip** — all five or a subset (E6).
-3. **`<me-field>` element** — current lean is no (C4); revisit only if `ME.validate` reveals markup that can't stay declarative.
-4. **Pagination in `<me-data-table>`** — defer to 2.1 unless C3's implementation makes it trivial (existing `.me-pager` patterns may already cover it).
-5. **Accent preset survivors** — the signal-distance gate decides; if fewer than 3 survive, revisit candidate seeds before cutting the feature.
+*All open questions resolved 2026-11-30 — see the decisions block at the top. The plan is ready to execute.*
