@@ -12,7 +12,7 @@ Plain CSS and JavaScript. No build step needed to use it, no dependencies, no fr
 <td width="50%"><img src="docs/screenshots/gallery-light.png" alt="The same gallery in the light theme"><br><sub><b>Same gallery</b>, light theme: same structure, different physics (etched instead of glowing)</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/icons.png" alt="The icon lab: a 46-icon sprite with a size, colour and state playground"><br><sub><b>Icon lab</b> (<code>icons.html</code>): the 46-icon sprite, sizes, states and the JS helper</sub></td>
+<td width="50%"><img src="docs/screenshots/icons.png" alt="The icon lab: a 103-icon sprite set with a size, colour and state playground"><br><sub><b>Icon lab</b> (<code>icons.html</code>): the sprite sets, sizes, states and the JS helper</sub></td>
 <td width="50%"><img src="docs/screenshots/vortex-matches.png" alt="The VORTEX Esports match centre with two live scoreboards"><br><sub><b>VORTEX Esports match centre</b>: a multi-page example site built on EdgeLit with its own brand palette</sub></td>
 </tr>
 </table>

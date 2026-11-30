@@ -139,6 +139,10 @@ ME.combobox(input, { options:['Tomato','Kale'], multi:true, custom:true })
 ME.palette(dialog, { items: () => [{ label:'Go to Beds', group:'Navigate', run(){ ... } }] })   // command palette dialog (open it on Ctrl/Cmd+K)
 ME.upload(root)    ME.tree(root, nodes)    ME.toolbar(el)    ME.wizard(root)
 ME.scroll(el)      // or just add data-me-scroll to any scroller
+ME.toast('Saved', { signal:'ok', action:{ label:'Undo', run(){ ... } }, ms:4000 })
+ME.table(table, { filter:'#flt' })   // sortable th[data-sort] headers + optional filter input
+ME.validate(input, { required:true, pattern:/^\S+@\S+$/, min:1, max:99, message:'…' })   // returns { check(), destroy() }
+ME.validate.form(form, { name:{ required:true }, qty:{ min:1, max:99 } })   // checks all, focuses first invalid
 ```
 
 The same widgets exist as HTML elements, which is the easiest way to use them in a form:
@@ -148,7 +152,13 @@ The same widgets exist as HTML elements, which is the easiest way to use them in
 <me-combobox label="Crop" name="crop" options='["Tomato","Kale"]' multi></me-combobox>
 <me-switch label="Notify me" name="notify" checked></me-switch>
 <me-chart values="[3,5,4,7]" labels='["M","T","W","T"]' axis table label="Visits"></me-chart>
+<me-toast signal="warn" sticky>Saved for later.</me-toast>
+<me-dialog label="Add bed"><div class="me-field">…</div><span slot="footer"><button>Save</button><button>Cancel</button></span></me-dialog>
+<me-drawer label="Filters" side="end" open>…filters…</me-drawer>
+<me-data-table label="Orders" sortable filterable><table class="me-table">…</table></me-data-table>
 ```
+
+`<me-dialog>` and `<me-drawer>` render the canonical `.me-modal` markup for you (head, close button, scrollable body, split footer wired to `ME.split`); call `.showModal()` / `.show()` on them, or toggle the drawer's `open` attribute. `<me-data-table filterable>` prepends its own search input; mark sortable columns with `th[data-sort="str|num|date"]`.
 
 They contain real inputs, so ordinary `<form>` submission and screen readers just work.
 

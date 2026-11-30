@@ -25,7 +25,7 @@ test.describe('kit contents', () => {
   test('every me- class and ME.* helper the guide names really exists (the guide cannot rot)', () => {
     const d = kit('DESIGN.md'), css = read('edgelit.css'), js = read('edgelit.js');
     const classes = new Set([...d.matchAll(/\.?\b(me-[a-z][a-z0-9-]*)/g)].map(m => m[1]));
-    const elements = new Set(['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch']);
+    const elements = new Set(['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast', 'me-dialog', 'me-drawer', 'me-data-table']);
     for (const c of classes) if (!elements.has(c)) expect(css.includes(c) || read('edgelit-elements.js').includes(c), c).toBe(true);
     for (const m of d.matchAll(/ME\.([a-zA-Z]+)\(/g)) expect(js, 'ME.' + m[1]).toMatch(new RegExp('\\b' + m[1] + '\\b'));
   });

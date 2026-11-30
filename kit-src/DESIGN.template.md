@@ -141,7 +141,7 @@ Then use the hashes in your HTML:
 <!--local-->- Keep the folder layout: `edgelit.css` imports `fonts/fonts.css`, `dist/tokens.css`, `dist/fallback.css`. Don't move them apart.<!--/local-->
 <!--online-->- Keep the folder layout: `edgelit.css` imports `dist/tokens.css` and `dist/fallback.css`. Don't move them apart. This package bundles no font files: add the Google Fonts links above (opt-in) or self-hosted `@font-face` rules; until then the fallback font stacks apply.<!--/online-->
 - **Cascade layers:** `reset < tokens < base < components < utilities`. Your own *un-layered* CSS automatically beats the framework with no specificity fights. Prefer overriding **tokens** (`:root{ --accent:... }`) over overriding components.
-- **No build step is required.** The CSS and JS work from `file://`. JS is only needed for charts, date/combobox/palette/upload/tree/toolbar/wizard/scroll/split, and the custom elements. Buttons, fields, tabs (styling), tables, alerts, badges, panels, modals (`<dialog>`) are CSS only.
+- **No build step is required.** The CSS and JS work from `file://`. JS is only needed for charts, date/combobox/palette/upload/tree/toolbar/wizard/scroll/split/toast/table/validate, and the custom elements. Buttons, fields, tabs (styling), tables, alerts, badges, panels, modals (`<dialog>`) are CSS only.
 - **Theme switch:** set `data-theme` on `<html>`. The page follows nothing implicitly; decide, or read `prefers-color-scheme` yourself and set it.
 - **Framework adapters:** Tailwind: use `tailwind.preset.js`. React/Vue/Svelte: render the same markup; for the interactive widgets either call the `ME.*` helpers in an effect or use the `<me-*>` elements (React 19 passes props to custom elements; older React: set properties through a ref).
 - **Never edit `edgelit.css` or `dist/*`.** Override with tokens or un-layered CSS.
@@ -174,7 +174,7 @@ Icon-only buttons **must** have `aria-label`.
 </div>
 <div class="me-anchor"><select id="s"><option>North</option></select><span class="me-select-caret"></span></div>
 ```
-Error state: set `data-signal="err"` on the `.me-field` (shows `.me-error-msg` with a glyph and turns the ticks red) and also set `aria-invalid="true"` on the input. Always a visible `<label>`.
+Error state: set `data-signal="err"` on the `.me-field` (shows `.me-error-msg` with a glyph and turns the ticks red) and also set `aria-invalid="true"` on the input. Always a visible `<label>`. `ME.validate(input, {required, pattern, min, max, message, onChange})` wires all of this for you (blur/input checks, `.check()`, `.destroy()`); `ME.validate.form(form, schema)` checks a whole form by input name and focuses the first invalid field.
 
 **Choice controls.**
 ```html
@@ -191,6 +191,7 @@ Error state: set `data-signal="err"` on the `.me-field` (shows `.me-error-msg` w
 <div class="me-toasts" aria-live="polite"></div>   <!-- append one .me-alert role=status here at a time; add .is-out after ~4.8s -->
 ```
 Glyphs: `✓` ok, `!` warn, `✕` err, `i` info.
+Or `ME.toast('Saved', { signal:'ok', action:{label:'Undo', run(){…}}, ms:4000 })` / `<me-toast signal="warn" sticky>Saved for later.</me-toast>` — same notch, one at a time, auto-dismiss (or `sticky`), Escape to close.
 
 **Badge, status, tag, kbd.**
 ```html
@@ -214,6 +215,7 @@ Charts: `ME.chart(host, [1,3,2,4], { labels:[...], unit:' L', axis:true, step:fa
 </div>
 ```
 Always `scope="col"`, always wrap in `.me-table-wrap` (scroll + lit thumb). Row hover and selected are different (rule 9). Empty state: `<div class="me-empty">`.
+Sortable: mark headers `th[data-sort="str|num|date"]` and call `ME.table(tbl)` (or wrap in `<me-data-table>`) — click cycles ascending → descending → none with `aria-sort` and a caret, empty cells sort last, sort is stable. Filter: `ME.table(tbl, { filter: '#flt' })` takes an input element or selector (auto-discovered alternative: `input[data-filter="#my-table"]`); non-matching rows hide and a `.me-table-empty` row appears. `<me-data-table filterable>` prepends its own search input (`filter-placeholder` to rename). Pagination is not in this version.
 
 **Tabs, breadcrumbs, pager, steps, accordion.**
 ```html
@@ -236,6 +238,7 @@ The framework styles tabs and fades a clipped strip (`ME.tabsOverflow`, wired by
 </dialog>
 ```
 Destructive confirmation: `data-signal="err" data-lit="t r l"`, title with `.me-sig`, and the safe option `autofocus` (the split footer's right side). Open with `dlg.showModal()`.
+Or use `<me-dialog label="Add bed" lit="t r l">…fields…<span slot="footer"><button>Save</button><button>Cancel</button></span></me-dialog>` — renders the same `.me-modal` markup (head + close, scrollable body, `.me-split` footer auto-wired to `ME.split`; footer buttons get `data-c` left/right automatically). `signal`/`lit` attributes map to the same `data-*` on the dialog; `showModal()`/`show()`/`close()`/`open` proxy through, `close`/`cancel` re-fire on the host. `<me-drawer label="Filters" side="start|end" open>` is the docked variant: non-modal dialog sliding in from an edge, focus moves inside on open and returns to the invoker on close.
 
 **Menu / popover.** `<ul class="me-menu me-lit" role="menu" data-lit="t"><li role="none"><button class="me-menu-item" role="menuitem">..</button></li></ul>` (destructive item: `data-signal="err"`). Pickers and listboxes use the Popover API; the JS mounts them for you.
 
@@ -251,11 +254,14 @@ Destructive confirmation: `data-signal="err" data-lit="t r l"`, title with `.me-
 | `ME.tree(root, nodes, opts)`, `ME.toolbar(el)`, `ME.wizard(root)` | tree view, roving toolbar, stepper |
 | `ME.scroll(el)` / `data-me-scroll` | lit accent thumb + edge lights; native scrolling kept |
 | `ME.split(el)` | split footer with neutral state (click chosen side again or Esc) |
+| `ME.toast(msg, {signal, action, ms})` | notch notification with optional action button; auto-dismiss |
+| `ME.table(tbl, {filter})` | sortable `th[data-sort]` headers + optional filter input on a `.me-table` |
+| `ME.validate(input, rules)` / `ME.validate.form(form, schema)` | field error wiring (`data-signal="err"`, `aria-invalid`) and whole-form checks |
 | `ME.icon(name, size, flip)` | `<svg>` markup for a sprite icon |
 | `ME.theme` | `get()` / `set('dark'\|'light')` / `toggle()` / `apply()` — persisted theme, `prefers-color-scheme` fallback; declarative `[data-theme-toggle]` and `[data-theme-group] > [data-theme-value]` |
 | `ME.init()` | runs on load: wires `[data-me-scroll]`, `.me-tabs`/`.me-rail` overflow, `.me-toolbar`, theme hooks. Everything else you call yourself |
 
-**Custom elements** (`edgelit-elements.js`): `<me-icon name="plus" size="lg" flip label="Add">`, `<me-chart>`, `<me-scroll>`, `<me-date label name value min max time>`, `<me-combobox label name options multi custom value>`, `<me-switch label name checked>`. Light DOM; real inputs are inside, so forms and screen readers just work.
+**Custom elements** (`edgelit-elements.js`): `<me-icon name="plus" size="lg" flip label="Add">`, `<me-chart>`, `<me-scroll>`, `<me-date label name value min max time>`, `<me-combobox label name options multi custom value>`, `<me-switch label name checked>`, `<me-toast signal sticky ms>`, `<me-dialog label signal lit>` (footer via `<span slot="footer">`), `<me-drawer label side="start|end" open>`, `<me-data-table label sortable filterable filter-placeholder>` (wraps a plain `.me-table`). Light DOM; real inputs are inside, so forms and screen readers just work.
 
 **Icons** (`icons/sprite.svg` + `icons/sprite-extended.svg`, injected by `edgelit-icons.js` / `edgelit-icons-extended.js`): {{icons}}.
 Use `<svg class="me-ico" aria-hidden="true"><use href="#i-NAME"/></svg>`; sizes `me-ico--sm` (12) `--lg` (20) `--xl` (24). Need a new icon? Follow rule 15 exactly: 16px grid, 1.25 stroke, straight segments, one lit segment (`--ico-l`). Do not substitute an icon pack.
