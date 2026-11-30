@@ -8,6 +8,8 @@
      <me-combobox label="Crop" name="crop" options='["Tomato","Kale"]' multi custom value='["Kale"]'>
      <me-switch label="Auto mode" name="auto" checked>
      <me-toast signal="warn" sticky>Saved for later.</me-toast>
+     <me-dialog label="Add bed" signal="err" lit="t r l">…fields…<span slot="footer"><button data-c="l">Save</button><button data-c="r">Cancel</button></span></me-dialog>
+     <me-drawer label="Filters" side="end" open>…filters…</me-drawer>
    Attributes and properties both work (change an attribute and the element re-renders). Events bubble: input / change (date, combobox), change (switch).
    React: no wrapper is needed. React 19 passes props to custom elements as properties and listens with onChange; for older React set properties through a ref.
    ========================================================================== */
@@ -130,6 +132,90 @@ class MeToast extends MeBase {
   }
 }
 
+/* ---- overlay shell shared by <me-dialog> and <me-drawer> ----
+   Light DOM: the host's children become the scrollable body; a child marked slot="footer"
+   (or data-footer) donates its buttons to the .me-split action footer. The inner <dialog>
+   does the modal/top-layer work; 'close' is re-fired on the host so it bubbles. */
+function overlayBuild(host, cls) {
+  const dlg = document.createElement('dialog');
+  const labelId = nid('me-ov');
+  dlg.className = cls; dlg.setAttribute('aria-labelledby', labelId);
+  dlg.innerHTML = `<div class="me-modal-head"><span class="me-title" id="${labelId}"></span><button type="button" class="me-btn me-btn--ghost me-btn--icon" aria-label="Close">${ME.icon('close')}</button></div><div class="me-modal-body me-stack" data-me-scroll></div>`;
+  const body = dlg.querySelector('.me-modal-body'), foot = host.querySelector('[slot="footer"], [data-footer]');
+  [...host.childNodes].forEach(n => { if (n !== foot) body.append(n); });
+  if (foot) {
+    const split = document.createElement('div'); split.className = 'me-split';
+    [...foot.childNodes].forEach(n => split.append(n));
+    [...split.querySelectorAll('button')].forEach((b, i) => { if (!b.dataset.c) b.dataset.c = i === 0 ? 'l' : 'r'; });
+    dlg.append(split); foot.remove(); ME.split(split);
+  }
+  dlg.querySelector('[aria-label="Close"]').addEventListener('click', () => host.close());
+  host.append(dlg);
+  ME.scroll(body, { edges: 'off' });
+  return dlg;
+}
+const refire = (host, dlg, ev) => dlg.addEventListener(ev, () => host.dispatchEvent(new CustomEvent(ev, { bubbles: true })));
+
+/* ---- <me-dialog> ---- */
+/* <me-dialog label="Add bed" signal="err" lit="t r l">…fields…<span slot="footer"><button data-c="l">Save</button><button data-c="r">Cancel</button></span></me-dialog>
+   showModal()/close()/open proxy the inner dialog; the split footer is wired to ME.split automatically. */
+class MeDialog extends HTMLElement {
+  static observedAttributes = ['label', 'signal', 'lit'];
+  connectedCallback() { if (this._init) return; this._init = true; this._dlg = overlayBuild(this, 'me-modal'); this._sync(); refire(this, this._dlg, 'close'); refire(this, this._dlg, 'cancel'); }
+  attributeChangedCallback(n, o, v) { if (o !== v && this._dlg) this._sync(); }
+  _sync() {
+    const d = this._dlg, label = this.getAttribute('label');
+    d.querySelector('.me-title').textContent = label || '';
+    label ? d.setAttribute('aria-label', label) : d.removeAttribute('aria-label');
+    for (const k of ['signal', 'lit']) { const v = this.getAttribute(k); v == null ? delete d.dataset[k] : d.dataset[k] = v; }
+    const lit = this.getAttribute('lit'); lit ? d.classList.add('me-lit') : d.classList.remove('me-lit');
+  }
+  _ensure() { if (!this._dlg) { this._init = true; this._dlg = overlayBuild(this, 'me-modal'); this._sync(); refire(this, this._dlg, 'close'); refire(this, this._dlg, 'cancel'); } }
+  get open() { return !!this._dlg?.open; }
+  showModal() { this._ensure(); this._dlg.showModal(); }
+  show() { this._ensure(); this._dlg.show(); }
+  close() { this._dlg?.close(); }
+}
+
+/* ---- <me-drawer> ---- */
+/* <me-drawer label="Filters" side="end|start" open signal="…">…</me-drawer> — non-modal dialog docked
+   to the inline end (default) or start. Focus moves inside on open and returns to the invoker on close. */
+class MeDrawer extends HTMLElement {
+  static observedAttributes = ['label', 'signal', 'side', 'open'];
+  connectedCallback() {
+    if (this._init) return; this._init = true;
+    this._dlg = overlayBuild(this, 'me-drawer'); this._sync();
+    refire(this, this._dlg, 'close'); refire(this, this._dlg, 'cancel');
+    this._dlg.addEventListener('close', () => { this._invoker?.focus({ preventScroll: true }); this._invoker = null; });
+    this._dlg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); } });   // non-modal dialogs get no native Esc
+    if (this.hasAttribute('open')) this.show();
+  }
+  attributeChangedCallback(n, o, v) {
+    if (o === v || !this.isConnected) return;
+    if (n === 'open') { v === null ? this.close() : this.show(); return; }
+    if (this._dlg) this._sync();
+  }
+  _sync() {
+    const d = this._dlg, label = this.getAttribute('label');
+    d.querySelector('.me-title').textContent = label || '';
+    label ? d.setAttribute('aria-label', label) : d.removeAttribute('aria-label');
+    if (this.getAttribute('signal')) d.dataset.signal = this.getAttribute('signal'); else delete d.dataset.signal;
+    const side = this.getAttribute('side') === 'start' ? 'start' : 'end';
+    d.dataset.side = side; d.tabIndex = -1;
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    d.classList.add('me-lit'); d.dataset.lit = (side === 'end') !== rtl ? 'l' : 'r';   // edge facing the content
+  }
+  show() {
+    if (!this._dlg || this._dlg.open) return;
+    this._invoker = document.activeElement === document.body ? null : document.activeElement;
+    this._dlg.show();
+    const f = this._dlg.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    (f || this._dlg).focus({ preventScroll: true });
+  }
+  close() { this._dlg?.close(); }
+  get open() { return !!this._dlg?.open; }
+}
+
 /* ---- <me-switch> ---- */
 class MeSwitch extends MeBase {
   static observedAttributes = ['label', 'name', 'checked', 'disabled'];
@@ -148,5 +234,6 @@ class MeSwitch extends MeBase {
 
 define('me-icon', MeIcon); define('me-chart', MeChart); define('me-scroll', MeScroll);
 define('me-date', MeDate); define('me-combobox', MeCombobox); define('me-switch', MeSwitch); define('me-toast', MeToast);
-window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast'];
+define('me-dialog', MeDialog); define('me-drawer', MeDrawer);
+window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast', 'me-dialog', 'me-drawer'];
 })();

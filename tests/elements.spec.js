@@ -10,7 +10,7 @@ test.describe('registration', () => {
     const errs = await open(page);
     expect(errs).toEqual([]);
     const names = await page.evaluate(() => ME.elements.map(n => [n, !!customElements.get(n)]));
-    expect(names.length).toBe(7);
+    expect(names.length).toBe(9);
     for (const [n, ok] of names) expect(ok, n).toBe(true);
   });
   test('it needs edgelit.js first and says so', () => {
@@ -232,6 +232,66 @@ test.describe('<me-toast>', () => {
     await page.evaluate(() => document.querySelector('#st').setAttribute('signal', 'ok'));
     await expect(t).toHaveAttribute('data-signal', 'ok');
     await expect(t.locator('.me-glyph')).toHaveText('✓');
+  });
+});
+
+test.describe('<me-dialog>', () => {
+  const mk = (page, attrs = '') => page.evaluate(a => { const d = document.createElement('me-dialog'); d.id = 'md'; d.innerHTML = `<div class="me-field"><label class="me-label" for="md-i">Name</label><div class="me-anchor"><input id="md-i"></div></div><span slot="footer"><button type="button" data-c="l">Save</button><button type="button" data-c="r">Cancel</button></span>`; for (const [k, v] of Object.entries(a)) d.setAttribute(k, v); document.body.append(d); }, attrs);
+  test('renders canonical modal markup: head, scrollable body, split footer', async ({ page }) => {
+    await open(page); await mk(page, { label: 'Add bed' });
+    await page.evaluate(() => document.querySelector('#md').showModal());
+    const d = page.locator('#md dialog.me-modal');
+    await expect(d).toHaveCount(1);
+    await expect(d.locator('.me-modal-head .me-title')).toHaveText('Add bed');
+    await expect(d.locator('.me-modal-head button[aria-label="Close"]')).toBeVisible();
+    await expect(d.locator('.me-modal-body input')).toHaveCount(1);
+    await expect(d.locator('.me-split button[data-c]')).toHaveCount(2);
+    await expect(d).toHaveAttribute('aria-labelledby', /.+/);
+  });
+  test('opens modally, close button and Esc close it, close event bubbles on the host', async ({ page }) => {
+    await open(page); await mk(page, { label: 'Add bed' });
+    await page.evaluate(() => { window.__cl = 0; document.querySelector('#md').addEventListener('close', () => window.__cl++); });
+    await page.evaluate(() => document.querySelector('#md').showModal());
+    await expect(page.locator('#md dialog')).toHaveJSProperty('open', true);
+    await page.click('#md .me-modal-head button[aria-label="Close"]');
+    expect(await page.evaluate(() => window.__cl)).toBe(1);
+    await page.evaluate(() => document.querySelector('#md').showModal());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#md dialog')).toHaveJSProperty('open', false);
+    expect(await page.evaluate(() => window.__cl)).toBe(2);
+  });
+  test('signal and lit land on the dialog; the footer split enters its chosen state', async ({ page }) => {
+    await open(page); await mk(page, { label: 'Delete?', signal: 'err', lit: 't r l' });
+    const d = page.locator('#md dialog');
+    await expect(d).toHaveClass(/me-lit/);
+    await expect(d).toHaveAttribute('data-signal', 'err');
+    await expect(d).toHaveAttribute('data-lit', 't r l');
+    await page.evaluate(() => document.querySelector('#md').showModal());
+    await page.click('#md .me-split button[data-c="l"]');
+    await expect(page.locator('#md .me-split')).toHaveAttribute('data-chosen', 'l');
+  });
+});
+
+test.describe('<me-drawer>', () => {
+  test('docks at the inline end, moves focus in and returns it on Esc', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'invoker'; b.textContent = 'Open'; document.body.append(b); b.focus(); });
+    await page.evaluate(() => { const d = document.createElement('me-drawer'); d.id = 'mdr'; d.setAttribute('label', 'Filters'); d.innerHTML = '<button type="button" id="inside">First</button><p>Body</p>'; document.body.append(d); });
+    const dr = page.locator('#mdr dialog.me-drawer');
+    await page.click('#invoker');
+    await page.evaluate(() => document.querySelector('#mdr').setAttribute('open', ''));
+    await expect(dr).toBeVisible();
+    await expect(dr).toHaveAttribute('data-side', 'end');
+    expect(await page.evaluate(() => document.querySelector('#mdr dialog').contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dr).toBeHidden();
+    await expect(page.locator('#invoker')).toBeFocused();
+  });
+  test('side="start" docks at the inline start', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { const d = document.createElement('me-drawer'); d.id = 'mdr2'; d.setAttribute('side', 'start'); d.setAttribute('open', ''); d.textContent = 'Nav'; document.body.append(d); });
+    await expect(page.locator('#mdr2 dialog')).toHaveAttribute('data-side', 'start');
+    await expect(page.locator('#mdr2 dialog')).toBeVisible();
   });
 });
 

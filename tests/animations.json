@@ -5,5 +5,6 @@
   "me-shimmer":     { "where": ".me-skeleton", "trigger": "always", "duration": "1.4s loop", "purpose": "loading placeholder" },
   "me-notch-in":    { "where": ".me-toasts > .me-alert", "trigger": "toast appended", "duration": "1.5s", "purpose": "bottom edge peeks first, spreads from centre, body drops behind it" },
   "me-notch-out":   { "where": ".me-toasts > .me-alert.is-out", "trigger": "dwell of about 4.7s elapsed", "duration": ".8s", "purpose": "reverse of the entrance" },
-  "me-edge-reveal": { "where": ".me-split > button[aria-pressed=true]", "trigger": "split choice", "duration": ".3s", "purpose": "selected side's light fades in" }
+  "me-edge-reveal": { "where": ".me-split > button[aria-pressed=true]", "trigger": "split choice", "duration": ".3s", "purpose": "selected side's light fades in" },
+  "me-drawer-in":   { "where": "dialog.me-drawer[open]", "trigger": "drawer opens", "duration": ".3s", "purpose": "drawer slides in from its docked edge" }
 }

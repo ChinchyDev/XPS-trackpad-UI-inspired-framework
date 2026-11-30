@@ -328,6 +328,8 @@
             <button class="me-btn me-btn--ghost" data-nt="info">Info</button>
             <button class="me-btn me-btn--ghost" id="nt-act">With Undo action</button>
             <button class="me-btn me-btn--ghost" id="nt-el">Sticky element</button>
+            <button class="me-btn me-btn--ghost" id="ov-dlg">Open dialog</button>
+            <button class="me-btn me-btn--ghost" id="ov-drawer">Open drawer</button>
           </div></div>
 
         <div class="me-panel" style="padding:24px"><div class="me-label" id="ic-l" style="margin-bottom:16px">Icons · 16px grid, hover lights the one lit segment</div>
@@ -410,6 +412,17 @@
   <ul class="me-listbox" id="pal-list" role="listbox" aria-label="Commands"></ul>
   <div class="me-palette-foot"><span><span class="me-kbd">↑</span> <span class="me-kbd">↓</span> move</span><span><span class="me-kbd">Enter</span> open</span><span><span class="me-kbd">Esc</span> close</span></div>
 </dialog>
+
+<me-dialog id="wc-dlg" label="Add bed" lit="t" signal="info">
+  <div class="me-field"><label class="me-label" for="wd-name">Bed name</label><div class="me-anchor"><input id="wd-name" placeholder="e.g. Tomato row 3"></div></div>
+  <div class="me-field"><label class="me-label" for="wd-zone">Zone</label><div class="me-anchor"><select id="wd-zone"><option>North</option><option>South</option><option>Tunnel</option></select><span class="me-select-caret"></span></div></div>
+  <span slot="footer"><button type="button" data-c="l">Save bed</button><button type="button" data-c="r">Cancel</button></span>
+</me-dialog>
+<me-drawer id="wc-drawer" label="Bed filters" side="end">
+  <div class="me-field"><span class="me-label">Moisture</span><div class="me-row"><label class="me-choice"><input type="checkbox" class="me-check" checked> Dry (&lt;35%)</label><label class="me-choice"><input type="checkbox" class="me-check"> Wet (&gt;60%)</label></div></div>
+  <div class="me-field"><span class="me-label">Zone</span><div class="me-row"><label class="me-choice"><input type="radio" class="me-radio" name="wdz" checked> All</label><label class="me-choice"><input type="radio" class="me-radio" name="wdz"> North</label><label class="me-choice"><input type="radio" class="me-radio" name="wdz"> South</label></div></div>
+  <span slot="footer"><button type="button" data-c="l">Apply</button><button type="button" data-c="r">Reset</button></span>
+</me-drawer>
 
 <div class="me-toasts" id="toasts" aria-live="polite"></div>
 
@@ -634,6 +647,8 @@ function initComponents(){if(compsReady)return;compsReady=true;
   $$('[data-v="components"] [data-nt]').forEach(b=>b.addEventListener('click',()=>ME.toast(b.textContent+' — the '+b.dataset.nt+' signal.',{signal:b.dataset.nt})));
   $('#nt-act').addEventListener('click',()=>ME.toast('Bed “Tomato row 3” deleted.',{signal:'err',action:{label:'Undo',run:()=>toast('ok','Restored “Tomato row 3”.')}}));
   $('#nt-el').addEventListener('click',()=>{const t=document.createElement('me-toast');t.setAttribute('signal','warn');t.setAttribute('sticky','');t.textContent='Sticky toast — stays until removed.';document.body.append(t);});
+  $('#ov-dlg').addEventListener('click',()=>document.querySelector('#wc-dlg').showModal());
+  $('#ov-drawer').addEventListener('click',()=>document.querySelector('#wc-drawer').show());
   const tabs=$$('#c-tabs [role=tab]');
   const pick=t=>{tabs.forEach(x=>{x.setAttribute('aria-selected',x===t);x.tabIndex=x===t?0:-1;});$('#c-tab-pane').setAttribute('aria-labelledby',t.id);$('#c-tab-pane').textContent=t.textContent+': a family of related crops.';};
   tabs.forEach((t,i)=>{t.addEventListener('click',()=>pick(t));t.addEventListener('keydown',e=>{const k={[ME.nextKey(e)]:i+1,[ME.prevKey(e)]:i-1,Home:0,End:tabs.length-1}[e.key];if(k===undefined)return;e.preventDefault();const n=tabs[(k+tabs.length)%tabs.length];n.focus();pick(n);});});

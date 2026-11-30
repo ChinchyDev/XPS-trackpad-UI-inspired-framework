@@ -438,6 +438,16 @@
   .me-modal-head { padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--stroke-divider); display: flex; justify-content: space-between; align-items: center; }
   .me-modal-body { padding: var(--space-6); max-height: 60vh; overflow: auto; }
 
+  /* docked drawer: a non-modal dialog pinned to the inline end (or start), the lit edge facing the content */
+  dialog.me-drawer { position: fixed; inset-block: 0; margin: 0; height: auto; max-height: none; width: min(400px, 92vw); max-width: none; padding: 0;
+    background: var(--color-overlay); color: var(--color-text-primary); border: 0; border-inline-start: 1px solid var(--stroke-divider-hover);
+    --drawer-from: 100%; }
+  dialog.me-drawer[data-side="start"] { inset-inline: 0 auto; border-inline-start: 0; border-inline-end: 1px solid var(--stroke-divider-hover); --drawer-from: -100%; }
+  dialog.me-drawer[open] { display: flex; flex-direction: column; animation: me-drawer-in .3s var(--ease); }
+  dialog.me-drawer .me-scroll { flex: 1; min-height: 0; }
+  dialog.me-drawer .me-modal-body { flex: 1; max-height: none; }
+  @keyframes me-drawer-in { from { transform: translateX(calc(var(--drawer-from) * var(--dir))); } }
+
   /* split action footer (accept / cancel) - generalised from v1.0 */
   .me-split { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 48px; border-top: 1px solid var(--stroke-divider); --l: var(--accent); --r: var(--warn); --l-rgb: var(--accent-rgb); --r-rgb: var(--warn-rgb); }
   .me-split::after { content: ""; position: absolute; top: 15%; bottom: 15%; inset-inline-start: 50%; width: 1px; background: var(--stroke-divider-active); transition: all var(--dur) var(--ease); pointer-events: none; }
