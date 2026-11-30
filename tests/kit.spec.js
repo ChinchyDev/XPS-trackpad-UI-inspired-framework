@@ -32,6 +32,14 @@ test.describe('kit contents', () => {
   test('the guide and the starter both say body needs class="me"', () => {
     expect(kit('DESIGN.md')).toMatch(/<body class="me">/); expect(kit('examples/starter.html')).toMatch(/<body class="me">/);
   });
+  test('the 2.0a config CLI ships in the kit and runs with zero installs', () => {
+    for (const f of ['edgelit-init.js', 'edgelit-color.js', 'edgelit.config.schema.json', 'kit-src/starter.template.html'])
+      expect(fs.existsSync(path.join(__dirname, '..', 'agent-kit', f)), f).toBe(true);
+    const v = execSync('node edgelit-init.js --version', { cwd: path.join(__dirname, '..', 'agent-kit'), encoding: 'utf8' });
+    expect(v).toMatch(/edgelit-init \d+\.\d+\.\d+/);
+    // the colour module must not reach for culori inside the kit either
+    expect(kit('edgelit-color.js')).not.toMatch(/require\(\s*['"]culori['"]/);
+  });
   test('the rules are all there: 16 numbered hard rules', () => {
     const sec = kit('DESIGN.md').split('## 2. Hard rules')[1].split('\n## 3.')[0];
     expect([...sec.matchAll(/^(\d+)\. \*\*/gm)].length).toBe(16);

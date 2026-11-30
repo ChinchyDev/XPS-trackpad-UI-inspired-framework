@@ -9,7 +9,10 @@ const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'edgelit-icons-extended.js', 'icons/sprite.svg', 'icons/sprite-extended.svg',
   'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/accents.css', 'dist/tailwind.preset.js',
   'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2',
-  'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt'];
+  'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt',
+  // 2.0a config CLI: ships at the kit root so `node edgelit-init.js` works inside a project that copied the kit.
+  // kit-src/starter.template.html is the starter's source — edgelit-init.js finds it at this same relative path.
+  'edgelit-init.js', 'edgelit-color.js', 'edgelit.config.schema.json', 'kit-src/starter.template.html'];
 // kit file name -> source (flattened where the framework expects it at the top level)
 const RENAME = { 'dist/tokens.json': 'tokens.json', 'dist/tailwind.preset.js': 'tailwind.preset.js' };
 
@@ -37,15 +40,25 @@ function iconsList() {
   return names('icons/sprite.svg') + '. Extended set (requires `edgelit-icons-extended.js`): ' + names('icons/sprite-extended.svg');
 }
 
-const FONT_FILES = f => f.startsWith('fonts/');
+const fontFiles = f => f.startsWith('fonts/');
 /** variant 'kit' (agent-kit/: offline fonts bundled) or 'release' (the zip: no fonts, Google Fonts opt-in only). */
 function build(variant = 'kit') {
   const online = variant === 'release';
   const pkg = JSON.parse(rd('package.json'));
   const strip = (t, keep, drop) => t.replace(new RegExp(`<!--${drop}-->[\\s\\S]*?<!--/${drop}-->\\n?`, 'g'), '').replace(new RegExp(`<!--/?${keep}-->`, 'g'), '');
-  const design = strip(rd('kit-src/DESIGN.template.md'), online ? 'online' : 'local', online ? 'local' : 'online').replace('{{version}}', pkg.version || '0.0.0').replace('{{tokens}}', tokensSection()).replace('{{icons}}', iconsList());
+  let design = strip(rd('kit-src/DESIGN.template.md'), online ? 'online' : 'local', online ? 'local' : 'online').replace('{{version}}', pkg.version || '0.0.0').replace('{{tokens}}', tokensSection()).replace('{{icons}}', iconsList());
+  // 2.0a A4: if this repo has an edgelit.config.json, merge it into DESIGN.md through the SAME
+  // delimited-block mechanism the CLI uses — generated content is never hand-edited, and a
+  // user project's overlay survives kit regeneration because it lives outside the template.
+  const cfgPath = path.join(root, 'edgelit.config.json');
+  if (fs.existsSync(cfgPath)) {
+    const cli = require('../edgelit-init.js');
+    const cfg = JSON.parse(rd('edgelit.config.json'));
+    const resolved = cli.resolveAccent(cfg, cli.loadSurfaces(root));
+    design = cli.upsertOverlay(design, cli.overlayBlock(cfg, resolved)).content;
+  }
   const files = new Map();
-  for (const f of FILES) { if (online && FONT_FILES(f)) continue; files.set(RENAME[f] || f, fs.readFileSync(path.join(root, f))); }
+  for (const f of FILES) { if (online && fontFiles(f)) continue; files.set(RENAME[f] || f, fs.readFileSync(path.join(root, f))); }
   if (online) {
     // Remove both local font import and Google Fonts comment for release (Google Fonts is opt-in via HTML)
     let css = rd('edgelit.css');
@@ -57,7 +70,8 @@ function build(variant = 'kit') {
   }
   files.set('DESIGN.md', design);
   if (!online) { files.set('README.md', rd('kit-src/README.md')); files.set('LICENSE-FONTS.md', rd('kit-src/LICENSE-FONTS.md')); }
-  files.set('examples/starter.html', rd('kit-src/starter.html'));
+  // starter.html is rendered from starter.template.html with the kit's default answers (dark, ltr, stock accent, self-host fonts).
+  files.set('examples/starter.html', require('../edgelit-init.js').renderStarter(require('../edgelit-init.js').DEFAULTS, { prefix: '../' }));
   return files;
 }
 

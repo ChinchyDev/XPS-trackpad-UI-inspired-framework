@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark" data-edgelit-themes="dark light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>edgelit starter</title>
+  <!-- Fonts: self-hosted (edgelit.css imports fonts/fonts.css where the kit ships them). -->
   <link rel="stylesheet" href="../edgelit.css">
+  <!-- CSP hint (adjust to your server): Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'   (no Google Fonts: drop the font-src/style-src hosts) -->
   <style>
     /* Page-level layout only. Un-layered CSS beats the framework, so keep it to layout; use tokens for any colour. */
     body { margin: 0; }
@@ -67,7 +69,14 @@
 </dialog>
 
 <script src="../edgelit.js"></script>
-<script src="../edgelit-elements.js"></script>
+<script>
+  /* edgelit.config: theme boot — a saved choice wins, then the configured default, then the OS for "system". */
+  (function () {
+    var t = null; try { t = localStorage.getItem('edgelit-theme'); } catch (e) {}
+    if (t && (["dark","light"]).indexOf(t) !== -1) { document.documentElement.dataset.theme = t; return; }
+    document.documentElement.dataset.theme = "dark";
+  })();
+</script><script src="../edgelit-elements.js"></script>
 <script>
   const $ = s => document.querySelector(s);
   $('#theme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.documentElement.dataset.theme = b.dataset.v; for (const x of $('#theme').children) x.setAttribute('aria-pressed', x === b); });

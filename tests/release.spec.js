@@ -65,6 +65,19 @@ test.describe('package contents', () => {
     const expectedHash = 'sha384-' + crypto.createHash('sha384').update(cssContent).digest('base64');
     expect(sri['edgelit.css']).toBe(expectedHash);
   });
+  test('the config CLI ships in the zip and runs with zero node_modules', () => {
+    for (const f of ['edgelit-init.js', 'edgelit-color.js', 'edgelit.config.schema.json', 'kit-src/starter.template.html'])
+      expect(fs.existsSync(path.join(pkg, f)), f).toBe(true);
+    const { spawnSync } = require('child_process'), os = require('os');
+    const v = spawnSync('node', [path.join(pkg, 'edgelit-init.js'), '--version'], { encoding: 'utf8' });
+    expect(v.status).toBe(0); expect(v.stdout).toMatch(/edgelit-init/);
+    // init into an empty dir using ONLY the zip's files (no repo, no node_modules)
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edgelit-zip-'));
+    const r = spawnSync('node', [path.join(pkg, 'edgelit-init.js'), 'init', '--yes', '--json'], { cwd: dir, encoding: 'utf8' });
+    expect(r.status, r.stderr + r.stdout).toBe(0);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, 'edgelit.config.json'), 'utf8')).version).toBe(1);
+    expect(fs.existsSync(path.join(dir, 'starter.html'))).toBe(true);
+  });
   test('the version in the docs matches package.json', () => {
     expect(fs.readFileSync(path.join(pkg, 'README.md'), 'utf8')).toContain(`Version ${version}.`);
     expect(fs.readFileSync(path.join(pkg, 'LICENSE.txt'), 'utf8')).toContain(`version ${version}`);
@@ -78,6 +91,8 @@ test.describe('the unzipped examples work', () => {
       page.on('pageerror', e => errs.push(e.message));
       page.on('requestfailed', r => { if (r.url().startsWith('file:')) missing.push(r.url()); });
       await page.route(/googleapis|gstatic/, r => r.abort());   // offline: the system fonts take over
+      // starter.html boots ME.theme from localStorage (2.0a) — clear it so the configured default wins deterministically
+      await page.addInitScript(() => { try { localStorage.clear(); } catch (_) {} });
       await page.goto(pathToFileURL(path.join(pkg, 'examples', ex + '.html')).href);
       await page.waitForTimeout(700);
       expect(errs).toEqual([]); expect(missing).toEqual([]);

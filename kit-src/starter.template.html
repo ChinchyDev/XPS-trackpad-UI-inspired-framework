@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" {{htmlAttrs}}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>edgelit starter</title>
-  <link rel="stylesheet" href="../edgelit.css">
-  <style>
+{{fontLinks}}  <link rel="stylesheet" href="{{prefix}}edgelit.css">
+{{configCssLink}}{{cspComment}}  <style>
     /* Page-level layout only. Un-layered CSS beats the framework, so keep it to layout; use tokens for any colour. */
     body { margin: 0; }
     main { max-width: 960px; margin: 0 auto; padding: var(--space-8) var(--space-6); }
@@ -13,7 +13,7 @@
   </style>
 </head>
 <body class="me">
-<script src="../edgelit-icons.js"></script>
+<script src="{{prefix}}edgelit-icons.js"></script>
 
 <main class="me-stack" style="gap:24px">
   <div class="head">
@@ -66,8 +66,8 @@
   <div class="me-split" id="sp"><button data-c="l" aria-pressed="false">Save</button><button data-c="r" aria-pressed="false">Cancel</button></div>
 </dialog>
 
-<script src="../edgelit.js"></script>
-<script src="../edgelit-elements.js"></script>
+<script src="{{prefix}}edgelit.js"></script>
+{{themeBoot}}<script src="{{prefix}}edgelit-elements.js"></script>
 <script>
   const $ = s => document.querySelector(s);
   $('#theme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.documentElement.dataset.theme = b.dataset.v; for (const x of $('#theme').children) x.setAttribute('aria-pressed', x === b); });

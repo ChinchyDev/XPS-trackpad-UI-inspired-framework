@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "edgelit.config.schema.json",
+  "title": "EdgeLit project configuration",
+  "description": "Source of truth for an EdgeLit project. Written and validated by `node edgelit-init.js init|config`; checked by `node edgelit-init.js doctor`.",
+  "type": "object",
+  "required": ["version", "theme", "density", "direction", "motion", "accent", "signals", "fonts", "stack", "icons"],
+  "additionalProperties": true,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "kitVersion": { "type": ["string", "null"], "description": "agent-kit version recorded at init; doctor compares it to DESIGN.md" },
+    "theme": {
+      "type": "object",
+      "required": ["default", "choices"],
+      "properties": {
+        "default": { "enum": ["dark", "light", "system", "midnight", "paper", "contrast"] },
+        "choices": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["dark", "light", "midnight", "paper", "contrast"] },
+          "description": "Themes ME.theme.set() may pick; emitted as data-edgelit-themes"
+        }
+      }
+    },
+    "density": { "enum": ["default", "compact", "roomy", "spacious"] },
+    "direction": { "enum": ["ltr", "rtl"] },
+    "motion": { "enum": ["full", "calm"] },
+    "accent": {
+      "description": "null = stock accent; {preset} = a shipped data-accent preset; {seed} = derive fill/text from one colour into edgelit.config.css; {custom} = explicit fill/text pairs per scheme",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object", "required": ["seed"], "additionalProperties": false,
+          "properties": { "seed": { "type": "string", "description": "any CSS colour; derived against the project's surfaces" } }
+        },
+        {
+          "type": "object", "required": ["preset"], "additionalProperties": false,
+          "properties": { "preset": { "enum": ["violet", "magenta", "lime", "moss"] } }
+        },
+        {
+          "type": "object", "required": ["custom"], "additionalProperties": false,
+          "properties": {
+            "custom": {
+              "type": "object", "required": ["dark", "light"],
+              "properties": {
+                "dark": { "$ref": "#/$defs/signalPair" },
+                "light": { "$ref": "#/$defs/signalPair" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "signals": {
+      "description": "Reserved: per-signal overrides emitted as [data-signal] blocks in edgelit.config.css. null = framework defaults.",
+      "type": ["object", "null"],
+      "additionalProperties": { "$ref": "#/$defs/signalPair" }
+    },
+    "fonts": { "enum": ["self-host", "google", "fallback"] },
+    "stack": { "enum": ["vanilla", "react", "vue", "svelte", "tailwind"] },
+    "icons": { "type": "array", "items": { "type": "string" }, "description": "Glyph ids the project uses (icons/sprite*.svg); feeds the extended-sprite check" }
+  },
+  "$defs": {
+    "signalPair": {
+      "type": "object", "required": ["fill", "text"], "additionalProperties": false,
+      "properties": { "fill": { "type": "string" }, "text": { "type": "string" } }
+    }
+  }
+}

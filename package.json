@@ -1,6 +1,7 @@
 {
   "name": "edgelit",
   "private": true,
+  "bin": { "edgelit": "bin/edgelit.js" },
   "scripts": {
     "test": "playwright test",
     "test:ui": "playwright test --ui",
