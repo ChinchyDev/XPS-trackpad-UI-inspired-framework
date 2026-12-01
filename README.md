@@ -33,6 +33,16 @@ Clone the repo and open any of these straight from the folder (no server needed)
 | `icons.html` | The icon lab |
 | `agent-kit/examples/starter.html` | A small page that already follows the rules. Copy it |
 
+**Scaffold your own project** — the zero-dependency config CLI (ships in the release zip and `agent-kit/`):
+
+```
+node edgelit-init.js init      # ~8 questions -> edgelit.config.json, edgelit.config.css, starter.html, DESIGN.md overlay
+node edgelit-init.js config    # re-run with diffs and confirmation
+node edgelit-init.js doctor    # 8 health checks; --fix regenerates edgelit.config.css only
+```
+
+No npm install needed — `edgelit-init.js` only requires `edgelit-color.js` and Node.
+
 ## Use it in your own page
 
 ```html
@@ -64,6 +74,7 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `edgelit.css` | The whole framework, in cascade layers |
 | `edgelit.js`, `edgelit-elements.js` | Optional behaviour and `<me-*>` custom elements |
 | `edgelit-icons.js`, `edgelit-icons-extended.js`, `icons/` | The icon sprites: 46 core + 57 extended |
+| `edgelit-init.js`, `edgelit-color.js`, `edgelit.config.schema.json` | The config CLI (`init`/`config`/`doctor`) and its dependency-free colour module (vendored culori 4.0.2, MIT) |
 | `tokens/`, `dist/` | Design tokens (W3C format) and the generated CSS, JS and JSON — including theme presets (`tokens/presets/`) and accent presets (`tokens/accents/` → `dist/accents.css`) |
 | `fonts/` | Self-hosted Jost and Cormorant Garamond (SIL Open Font License, see `fonts/OFL-*.txt`) |
 | `agent-kit/` | A self-contained folder with `DESIGN.md`, the framework and a starter. Point an AI agent at it |
@@ -72,7 +83,9 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 
 ## Brand it
 
-Give the helper one colour and it derives a contrast-safe accent for both themes, and warns when the colour is too close to a status colour:
+Easiest: `edgelit-init.js init` offers the four accent presets (`violet`, `magenta`, `lime`, `moss`) plus a custom seed — the questionnaire derives a contrast-safe accent against your surfaces and writes `edgelit.config.css`.
+
+In the source repo, the same derivation is available as a script. Give it one colour and it derives a contrast-safe accent for both themes, and warns when the colour is too close to a status colour:
 
 ```
 node scripts/derive-accent.js "#7c3aed"            # preview
