@@ -616,6 +616,7 @@ function table(tbl, o = {}) {
       return a.i - b.i;
     });
     const f = document.createDocumentFragment(); rows.forEach(d => f.append(d.r)); tb.append(f); if (emptyRow) tb.append(emptyRow);
+    if (pageSize) { page = 1; applyPage(); }
   }
   if (o.sortable !== false && sors.length) {
     [...tb?.rows || []].forEach((r, i) => r._mi = i);
@@ -635,16 +636,55 @@ function table(tbl, o = {}) {
   let inp = o.filter;
   if (typeof inp === 'string') inp = $(inp);
   if (!inp) inp = $$('input[data-filter]').find(i => { try { return i.dataset.filter && document.querySelector(i.dataset.filter) === tbl; } catch (_) { return false; } });
+  const pageSize = Math.max(0, parseInt(o.pageSize || tbl.dataset.pageSize || 0, 10) || 0);
+  let page = 1, pagerEl = null;
+  const applyPage = () => {
+    if (!tb || !pageSize) return;
+    const rows = [...tb.rows].filter(r => r !== emptyRow && !r.dataset.meFiltered);
+    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+    if (page > pages) page = pages;
+    const start = (page - 1) * pageSize, end = start + pageSize;
+    rows.forEach((r, i) => { r.hidden = i < start || i >= end; });
+    if (pages <= 1) { if (pagerEl) pagerEl.hidden = true; return; }
+    if (!pagerEl) {
+      pagerEl = el('nav', { class: 'me-pager', 'aria-label': 'Table pagination' });
+      (tbl.closest('.me-table-wrap') || tbl).insertAdjacentElement('afterend', pagerEl);
+    }
+    pagerEl.hidden = false;
+    pagerEl.innerHTML = '';
+    const prev = el('button', { type: 'button', text: 'Prev', 'aria-label': 'Previous page' });
+    prev.disabled = page <= 1;
+    prev.addEventListener('click', () => { if (page > 1) { page--; applyPage(); } });
+    pagerEl.append(prev);
+    for (let p = 1; p <= pages; p++) {
+      const b = el('button', { type: 'button', text: String(p) });
+      if (p === page) b.setAttribute('aria-current', 'page');
+      b.addEventListener('click', () => { page = p; applyPage(); });
+      pagerEl.append(b);
+    }
+    const next = el('button', { type: 'button', text: 'Next', 'aria-label': 'Next page' });
+    next.disabled = page >= pages;
+    next.addEventListener('click', () => { if (page < pages) { page++; applyPage(); } });
+    pagerEl.append(next);
+  };
   if (inp && tb) {
     const applyFilter = () => {
       const q = inp.value.trim().toLowerCase(); let shown = 0;
-      for (const r of tb.rows) { if (r === emptyRow) continue; const hide = !!q && !r.textContent.toLowerCase().includes(q); r.hidden = hide; if (!hide) shown++; }
+      for (const r of tb.rows) {
+        if (r === emptyRow) continue;
+        const hide = !!q && !r.textContent.toLowerCase().includes(q);
+        if (hide) r.dataset.meFiltered = '1'; else delete r.dataset.meFiltered;
+        r.hidden = hide; if (!hide) shown++;
+      }
       if (!shown && q) { if (!emptyRow) { emptyRow = el('tr', {}, el('td', { class: 'me-table-empty', colspan: heads.length || 1, text: 'No matches' })); } tb.append(emptyRow); emptyRow.hidden = false; }
       else if (emptyRow) emptyRow.hidden = true;
+      page = 1; applyPage();
     };
     inp.addEventListener('input', applyFilter); applyFilter();
+  } else if (pageSize) {
+    applyPage();
   }
-  const api = { destroy() { tbl._meTable = null; } };
+  const api = { setPage(p) { page = Math.max(1, +p || 1); applyPage(); }, destroy() { pagerEl?.remove(); tbl._meTable = null; } };
   tbl._meTable = api; return api;
 }
 
@@ -689,16 +729,46 @@ function validate(input, rules = {}) {
   input.addEventListener('input', onInput); input.addEventListener('blur', onBlur);
   return { check, destroy() { input.removeEventListener('input', onInput); input.removeEventListener('blur', onBlur); pass(); describedby(); } };
 }
-/* validate.form(form, { name: rules }) — schema keys are input names; check() validates all and focuses the first invalid. */
-validate.form = (form, schema = {}) => {
-  const vs = Object.entries(schema).map(([name, rules]) => { const input = form.elements[name]; return input ? { input, v: validate(input, rules) } : null; }).filter(Boolean);
+/* validate.form(form, { name: rules }, { summary?: boolean }) — schema keys are input names;
+   check() validates all, optionally renders & focuses a linked role="alert" .me-error-summary, or focuses the first invalid. */
+validate.form = (form, schema = {}, opts = {}) => {
+  const vs = Object.entries(schema).map(([name, rules]) => { const input = form.elements[name]; return input ? { name, input, v: validate(input, rules) } : null; }).filter(Boolean);
+  let sumEl = form.querySelector('.me-error-summary');
+  const useSummary = !!(opts.summary || sumEl);
   return {
     check() {
-      let ok = true, first = null;
-      for (const { input, v } of vs) { const good = v.check(); if (!good) { ok = false; first ??= input; } }
-      first?.focus(); return ok;
+      const bads = [];
+      for (const item of vs) { if (!item.v.check()) bads.push(item); }
+      if (!bads.length) {
+        if (sumEl) { sumEl.hidden = true; sumEl.innerHTML = ''; }
+        return true;
+      }
+      if (useSummary) {
+        if (!sumEl) {
+          sumEl = el('div', { class: 'me-alert me-error-summary', 'data-signal': 'err', role: 'alert', tabindex: '-1' });
+          form.prepend(sumEl);
+        }
+        sumEl.hidden = false;
+        const titleId = nid('me-sum');
+        sumEl.setAttribute('aria-labelledby', titleId);
+        sumEl.innerHTML = '';
+        sumEl.append(el('div', { class: 'me-alert-title', id: titleId, text: `Fix ${bads.length} ${bads.length === 1 ? 'issue' : 'issues'} to continue` }));
+        const ul = el('ul');
+        for (const { name, input } of bads) {
+          if (!input.id) input.id = nid('me-f');
+          const msg = input.closest('.me-field')?.querySelector('.me-error-msg')?.textContent || `${name} is invalid`;
+          const a = el('a', { href: `#${input.id}`, text: msg });
+          a.addEventListener('click', e => { e.preventDefault(); input.focus(); });
+          ul.append(el('li', {}, a));
+        }
+        sumEl.append(ul);
+        sumEl.focus();
+      } else {
+        bads[0].input.focus();
+      }
+      return false;
     },
-    destroy() { vs.forEach(x => x.v.destroy()); },
+    destroy() { vs.forEach(x => x.v.destroy()); if (sumEl) { sumEl.hidden = true; sumEl.innerHTML = ''; } },
   };
 };
 

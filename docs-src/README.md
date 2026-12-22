@@ -76,4 +76,4 @@ Easiest: pick an accent preset — `data-accent="violet"` (also `magenta`, `lime
 
 Put that in your own stylesheet *after* `edgelit.css` (your CSS always wins over the framework's layers). Check that your text colour has 4.5:1 contrast against the panel colour.
 
-Version 2.0.0. Released under the MIT License (see `LICENSE.txt`).
+Version 2.1.0. Released under the MIT License (see `LICENSE.txt`).

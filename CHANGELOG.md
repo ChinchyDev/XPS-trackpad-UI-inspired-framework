@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0 — 2026-12-22
+
+### Added
+- **Table pagination (`ME.table` & `<me-data-table page-size="N">`):** Built-in pagination wired to `.me-pager` (`Prev`, numbered pages, `Next`) that resets cleanly on sort and filter changes.
+- **Focusable form-level error summary (`ME.validate.form(form, schema, { summary: true })`):** Renders and focuses a `role="alert" tabindex="-1"` `.me-error-summary` at the top of the form with clickable links to every invalid field while preserving inline `.me-error-msg`.
+- **Reading scale (`data-scale="reading"`):** Opt-in `17px / 1.7` reading scale for long-form editorial, docs, and blog layouts (compensating for Jost's smaller x-height).
+- **Three new example labs in `examples/`:** `dev-console.html` (API & Log Inspector with `midnight` + `violet` + `contrast`, paginated table, and `<me-drawer>`), `booking-wizard.html` (multi-field intake with focusable error summary + `contrast`), and `editorial-journal.html` (`paper` + `contrast` + `data-scale="reading"`).
+
+### Fixed
+- **Double `<select>` arrow:** Added `-webkit-appearance: none`, `-moz-appearance: none`, `background-image: none`, and `::picker-icon { display: none; }` so only `.me-select-caret` renders across Chromium/Firefox/WebKit.
+- **Indeterminate `.me-meter` overflow:** Added `overflow: hidden` so indeterminate progress bars never bleed past their channel into neighboring cards.
+- **Disabled `.me-slider` track visibility:** Fixed `--pct: Infinity%` when `min`/`max` are omitted in `gallery.html`, thickened slider tracks to `2px`, and gave disabled tracks explicit contrast.
+- **`<me-drawer>` stacking & `.open` setter:** Added `z-index: var(--z-modal)` to `dialog.me-drawer` so sticky headers and table `<thead>` no longer paint above open drawers, and added `set open(v)` on `MeDrawer`.
+- **WCAG 2.2 focus & mobile polish:** Upgraded remaining `1px` focus-visible outlines to `2px`, added `scroll-padding-block-start` / `scroll-margin-block-start` for Focus Not Obscured, added `text-wrap: balance` on display headings, and bumped coarse-pointer inputs to `16px` to prevent iOS Safari auto-zoom.
+
 ## 2.0.0 — 2026-12-01
 
 ### Added

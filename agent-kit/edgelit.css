@@ -76,15 +76,18 @@
 @layer base {
   /* ---------- 2. BASE ------------------------------------------------------ */
   .me { font: 12px/18px var(--font-ui); letter-spacing: .02em; color: var(--color-text-primary);
-        background: var(--color-canvas); -webkit-font-smoothing: antialiased; }
+        background: var(--color-canvas); -webkit-font-smoothing: antialiased;
+        scroll-padding-block-start: var(--scroll-offset, 64px); }
+  .me[data-scale="reading"], .me [data-scale="reading"] { font-size: 17px; line-height: 1.7; letter-spacing: .005em; }
   .me :where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; color: inherit; }
+  .me :where(h1, h2, h3) { text-wrap: balance; }
   .me-label { font-size: 10px; line-height: 14px; letter-spacing: .15em; text-transform: uppercase; color: var(--color-text-muted); }
-  .me-title { font: 600 17px/22px var(--font-display); letter-spacing: .14em; text-transform: uppercase; }
+  .me-title { font: 600 17px/22px var(--font-display); letter-spacing: .14em; text-transform: uppercase; text-wrap: balance; }
 
 
-  /* Global keyboard focus: spec 4.1(3). Offset collapses to 0 inside tight rows. */
+  /* Global keyboard focus: WCAG 2.2 2px perimeter + scroll-margin so sticky headers never obscure focus. */
   .me :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 1px solid var(--accent); outline-offset: 3px;
+    outline: 2px solid var(--accent); outline-offset: 3px; scroll-margin-block-start: var(--scroll-offset, 64px);
   }
   .me :where(.me-tab, .me-tabs > button, .me-table button, .me-menu-item, .me-split button, .me-list > button, .me-rail > button, .me-pager button, .me-segmented > button):focus-visible { outline-offset: -3px; }
   /* Disabled: dim + kill emission (glow off) but keep structure visible so the control is still discoverable */
@@ -150,6 +153,9 @@
   .me-error-msg::before { content: "\2715  "; }                 /* not colour-only: glyph + text */
   .me-field[data-signal="err"] .me-error-msg { display: block; }
   .me-field[data-signal="err"] .me-hint { display: none; }
+  .me-error-summary { flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+  .me-error-summary ul { list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+  .me-error-summary a { color: var(--err-text); text-decoration: underline; text-underline-offset: 3px; }
 
   .me-anchor { position: relative; display: flex; align-items: center; min-height: var(--control-h); padding: 0 var(--space-4);
     background: linear-gradient(180deg, color-mix(in srgb, var(--color-text-muted) 3%, transparent), color-mix(in srgb, var(--color-text-muted) 11%, transparent));
@@ -181,8 +187,14 @@
   .me-anchor > button.me-affix { align-self: stretch; padding: 0 0 0 var(--space-3); background: transparent; border: 0; cursor: pointer; text-transform: uppercase; font-size: 10px; letter-spacing: .12em; color: var(--color-text-muted); }
   .me-anchor > button.me-affix:hover { color: var(--color-text-primary); }
   .me-anchor > button.me-affix:focus-visible { outline-offset: -3px; }
+  /* Prevent iOS Safari involuntary page zoom on coarse-pointer inputs (<16px) */
+  @media (pointer: coarse) {
+    .me-anchor > :where(input, select, textarea) { font-size: 16px; line-height: 22px; }
+  }
   /* select */
-  .me-anchor > select { appearance: none; border-radius: 0; cursor: pointer; padding-inline-end: 20px; color-scheme: inherit; }
+  .me-anchor > select { -webkit-appearance: none; -moz-appearance: none; appearance: none; background-image: none; border-radius: 0; cursor: pointer; padding-inline-end: 20px; color-scheme: inherit; }
+  .me-anchor > select::-ms-expand { display: none; }
+  .me-anchor > select::picker-icon { display: none; }
   /* the open list is drawn by the browser from the option's own colours: set them explicitly (default text was black on dark) */
   .me-anchor > select option, .me-anchor > select optgroup { background: var(--color-overlay); color: var(--color-text-primary); }
   .me-anchor:has(> select)::after { inset-inline-end: 0 }
@@ -225,15 +237,18 @@
   .me-segmented > button[aria-pressed="true"] { color: var(--color-text-primary); background: var(--sig-fill); box-shadow: inset 0 2px 0 var(--sig); }
 
   .me-slider { appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; cursor: pointer; --pct: 50%; }
-  .me-slider::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(calc(90deg * var(--dir)), var(--sig) var(--pct), var(--stroke-control) var(--pct)); }
-  .me-slider::-moz-range-track { height: 1px; background: var(--stroke-control); }
-  .me-slider::-moz-range-progress { height: 1px; background: var(--sig); }
-  .me-slider::-webkit-slider-thumb { appearance: none; width: 2px; height: 18px; margin-top: -8.5px; background: var(--color-text-primary); border: 0; border-radius: 0; box-shadow: 0 -2px 6px color-mix(in srgb, var(--color-text-primary) calc(60% * var(--glow-strength)), transparent); }
+  .me-slider::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(calc(90deg * var(--dir)), var(--sig) var(--pct), var(--stroke-control) var(--pct)); }
+  .me-slider::-moz-range-track { height: 2px; background: var(--stroke-control); }
+  .me-slider::-moz-range-progress { height: 2px; background: var(--sig); }
+  .me-slider::-webkit-slider-thumb { appearance: none; width: 2px; height: 18px; margin-top: -8px; background: var(--color-text-primary); border: 0; border-radius: 0; box-shadow: 0 -2px 6px color-mix(in srgb, var(--color-text-primary) calc(60% * var(--glow-strength)), transparent); }
   .me-slider::-moz-range-thumb { width: 2px; height: 18px; background: var(--color-text-primary); border: 0; border-radius: 0; }
   .me-slider:hover::-webkit-slider-thumb, .me-slider:focus-visible::-webkit-slider-thumb { background: var(--sig); box-shadow: var(--sig-shadow); }
   .me-slider:focus-visible::-moz-range-thumb { background: var(--sig); }
-  .me-slider:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
-  .me-slider:disabled { opacity: .4; }
+  .me-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .me-slider:disabled { opacity: .45; }
+  .me-slider:disabled::-webkit-slider-runnable-track { background: linear-gradient(calc(90deg * var(--dir)), var(--color-text-muted) var(--pct), var(--stroke-divider-hover) var(--pct)); }
+  .me-slider:disabled::-moz-range-track { background: var(--stroke-divider-hover); }
+  .me-slider:disabled::-moz-range-progress { background: var(--color-text-muted); }
 
   /* ---------- 7. NAVIGATION ------------------------------------------------ */
   /* ---- GROUP PANEL: related items share ONE framed panel (tabs = horizontal, .me-rail = vertical).
@@ -387,7 +402,7 @@
   .me-stat-value { font: 500 34px/36px var(--font-display); letter-spacing: 0; font-variant-numeric: lining-nums tabular-nums; }
   .me-delta { font-size: 11px; color: var(--sig-text); }
 
-  .me-meter { position: relative; height: 4px; background: var(--stroke-divider); }   /* progress: hairline channel + light-bar */
+  .me-meter { position: relative; height: 4px; background: var(--stroke-divider); overflow: hidden; }   /* progress: hairline channel + light-bar */
   .me-meter > i { position: absolute; inset: 0 auto 0 0; width: var(--v, 0%); background: var(--sig); box-shadow: var(--sig-shadow); transition: width .5s var(--ease); }
   .me-meter[data-indeterminate] > i { width: 30%; animation: me-slide 1.4s var(--ease) infinite; }
   @keyframes me-slide { from { transform: translateX(-100%) } to { transform: translateX(340%) } }
@@ -417,7 +432,7 @@
   .me-toasts > .me-alert.is-out { animation: me-notch-out .8s var(--ease) both; }
   .me-toasts > .me-alert .me-alert-title { display: none; }
   .me-toast-act { all: unset; cursor: pointer; color: var(--sig-text); font-weight: 600; padding: 2px 8px; margin-inline-start: var(--space-2); border-radius: var(--radius-micro); }
-  .me-toast-act:is(:hover, :focus-visible) { background: var(--sig-fill); outline: 1px solid var(--stroke-divider-hover); outline-offset: -1px; }
+  .me-toast-act:is(:hover, :focus-visible) { background: var(--sig-fill); outline: 2px solid var(--stroke-divider-hover); outline-offset: -2px; }
   @keyframes me-notch-in {
     0%   { clip-path: inset(0 50% -24px 50%); transform: translateY(calc(-100% + 3px)); }   /* only the bottom bar shows, as a point at the centre */
     30%  { clip-path: inset(0 -24px -24px -24px); transform: translateY(calc(-100% + 3px)); } /* the bar spreads outward along the top edge */
@@ -452,7 +467,7 @@
   .me-modal-body { padding: var(--space-6); max-height: 60vh; overflow: auto; }
 
   /* docked drawer: a non-modal dialog pinned to the inline end (or start), the lit edge facing the content */
-  dialog.me-drawer { position: fixed; inset-block: 0; inset-inline-start: auto; inset-inline-end: 0; margin: 0; height: auto; max-height: none; width: min(400px, 92vw); max-width: none; padding: 0;
+  dialog.me-drawer { position: fixed; z-index: var(--z-modal); inset-block: 0; inset-inline-start: auto; inset-inline-end: 0; margin: 0; height: auto; max-height: none; width: min(400px, 92vw); max-width: none; padding: 0;
     background: var(--color-overlay); color: var(--color-text-primary); border: 0; border-inline-start: 1px solid var(--stroke-divider-hover);
     --drawer-from: 100%; }
   dialog.me-drawer[data-side="start"] { inset-inline: 0 auto; border-inline-start: 0; border-inline-end: 1px solid var(--stroke-divider-hover); --drawer-from: -100%; }
@@ -725,7 +740,7 @@
   .me-tree [role="treeitem"]:focus-visible { outline: 0; }
   .me-tree-row { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: 0 var(--space-2); cursor: pointer; color: var(--color-text-muted); box-shadow: inset 0 0 0 var(--sig); }
   .me-tree-row:hover { color: var(--color-text-primary); box-shadow: inset calc(1px * var(--dir)) 0 0 color-mix(in srgb, var(--sig) 45%, transparent); background: color-mix(in srgb, var(--sig) 5%, transparent); }
-  .me-tree [role="treeitem"]:focus-visible > .me-tree-row { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .me-tree [role="treeitem"]:focus-visible > .me-tree-row { outline: 2px solid var(--accent); outline-offset: -2px; }
   .me-tree [aria-selected="true"] > .me-tree-row { color: var(--color-text-primary); box-shadow: inset calc(2px * var(--dir)) 0 0 var(--sig); background: linear-gradient(calc(90deg * var(--dir)), color-mix(in srgb, var(--sig) 14%, transparent), transparent 75%); }
   .me-tree-twist { flex: none; width: 12px; text-align: center; color: var(--color-text-dim); }
   [aria-expanded="false"] > .me-tree-row > .me-tree-twist::before { content: "+"; }
@@ -752,7 +767,7 @@
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--fy-t), #000 calc(100% - var(--fy-b)), transparent 100%), linear-gradient(calc(90deg * var(--dir)), transparent 0, #000 var(--fx-l), #000 calc(100% - var(--fx-r)), transparent 100%);
     mask-image: linear-gradient(180deg, transparent 0, #000 var(--fy-t), #000 calc(100% - var(--fy-b)), transparent 100%), linear-gradient(calc(90deg * var(--dir)), transparent 0, #000 var(--fx-l), #000 calc(100% - var(--fx-r)), transparent 100%);
     -webkit-mask-composite: source-in; mask-composite: intersect; }
-  .me-scroll-view:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .me-scroll-view:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
   .me-scroll-edge { position: absolute; z-index: 3; pointer-events: none; opacity: 0; transition: opacity var(--dur) var(--ease); background: var(--scroll-color); filter: drop-shadow(0 0 calc(5px * var(--glow-strength)) var(--scroll-color)); }
   .me-scroll-edge[data-edge="top"], .me-scroll-edge[data-edge="bottom"] { inset-inline-start: 12%; inset-inline-end: 12%; height: 2px; -webkit-mask-image: linear-gradient(calc(90deg * var(--dir)), transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(calc(90deg * var(--dir)), transparent, #000 30%, #000 70%, transparent); }

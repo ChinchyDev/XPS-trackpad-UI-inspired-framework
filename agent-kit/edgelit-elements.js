@@ -223,6 +223,7 @@ class MeDrawer extends HTMLElement {
   }
   close() { this._dlg?.close(); }
   get open() { return !!this._dlg?.open; }
+  set open(v) { v ? this.show() : this.close(); }
 }
 
 /* ---- <me-data-table> ---- */
@@ -245,7 +246,8 @@ class MeDataTable extends HTMLElement {
       anchor.append(filter);
       (table.closest('.me-table-wrap') || table).insertAdjacentElement('beforebegin', anchor);
     }
-    ME.table(table, { filter });
+    const pageSize = parseInt(this.getAttribute('page-size') || '0', 10) || 0;
+    ME.table(table, { filter, pageSize });
   }
 }
 
