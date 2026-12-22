@@ -65,7 +65,7 @@ No npm install needed — `edgelit-init.js` only requires `edgelit-color.js` and
 
 Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 
-**Presets, zero CSS.** Theme presets `midnight`, `paper` and `contrast` are complete themes — `data-theme="midnight"` just works. Accent presets `violet`, `magenta`, `lime` and `moss` recolour every lit edge — `data-accent="violet"` on the same element. Density presets `compact`/`roomy`/`spacious` and motion presets `calm`/`full` are plain attributes too. Every preset is generated through the same WCAG contrast gate as the defaults; `garden2.html` is a live playground for all of them.
+**Presets, zero CSS.** Theme presets `midnight`, `paper` and `contrast` are complete themes — `data-theme="midnight"` just works. Accent presets `violet`, `magenta`, `lime` and `moss` recolour every lit edge — `data-accent="violet"` on the same element. Font defaults offer **Editorial** (default: `Cormorant Garamond` + `Jost`) and **Studio** (`data-font="studio"`: `Saira` + `Inter` + `JetBrains Mono`), all self-hosted in `fonts/`. Density presets `compact`/`roomy`/`spacious`, reading scale `data-scale="reading"`, and motion presets `calm`/`full` are plain attributes too. Every preset is generated through the same WCAG contrast gate as the defaults; `garden2.html` is a live playground for all of them.
 
 ## What is in the repo
 
@@ -76,7 +76,7 @@ Keep `dist/` and `icons/` next to `edgelit.css`: it loads its tokens from there.
 | `edgelit-icons.js`, `edgelit-icons-extended.js`, `icons/` | The icon sprites: 46 core + 57 extended |
 | `edgelit-init.js`, `edgelit-color.js`, `edgelit.config.schema.json` | The config CLI (`init`/`config`/`doctor`) and its dependency-free colour module (vendored culori 4.0.2, MIT) |
 | `tokens/`, `dist/` | Design tokens (W3C format) and the generated CSS, JS and JSON — including theme presets (`tokens/presets/`) and accent presets (`tokens/accents/` → `dist/accents.css`) |
-| `fonts/` | Self-hosted Jost and Cormorant Garamond (SIL Open Font License, see `fonts/OFL-*.txt`) |
+| `fonts/` | Self-hosted **Editorial** (`Jost`, `Cormorant Garamond`) and **Studio** (`Saira`, `Inter`, `JetBrains Mono`) fonts (SIL Open Font License 1.1, see `fonts/OFL-*.txt`) |
 | `agent-kit/` | A self-contained folder with `DESIGN.md`, the framework and a starter. Point an AI agent at it |
 | `docs-src/` | The README, user guide and how-it-works that ship in the release zip |
 | `scripts/`, `tests/` | Build scripts and the Playwright test suite |

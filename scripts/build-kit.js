@@ -9,7 +9,8 @@ const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'edgelit-icons-extended.js', 'icons/sprite.svg', 'icons/sprite-extended.svg',
   'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/accents.css', 'dist/tailwind.preset.js',
   'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2',
-  'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt',
+  'fonts/saira-latin.woff2', 'fonts/saira-latin-ext.woff2', 'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/jetbrains-mono-latin-ext.woff2',
+  'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt', 'fonts/OFL-Saira.txt', 'fonts/OFL-Inter.txt', 'fonts/OFL-JetBrainsMono.txt',
   // 2.0a config CLI: ships at the kit root so `node edgelit-init.js` works inside a project that copied the kit.
   // kit-src/starter.template.html is the starter's source — edgelit-init.js finds it at this same relative path.
   'edgelit-init.js', 'edgelit-color.js', 'edgelit.config.schema.json', 'kit-src/starter.template.html'];
