@@ -6,6 +6,7 @@
 - **Table pagination (`ME.table` & `<me-data-table page-size="N">`):** Built-in pagination wired to `.me-pager` (`Prev`, numbered pages, `Next`) that resets cleanly on sort and filter changes.
 - **Focusable form-level error summary (`ME.validate.form(form, schema, { summary: true })`):** Renders and focuses a `role="alert" tabindex="-1"` `.me-error-summary` at the top of the form with clickable links to every invalid field while preserving inline `.me-error-msg`.
 - **Reading scale (`data-scale="reading"`):** Opt-in `17px / 1.7` reading scale for long-form editorial, docs, and blog layouts (compensating for Jost's smaller x-height).
+- **Self-hosted `Studio` font default (`data-font="studio"`):** Second official font preset pairing `Saira` (display/KPI), `Inter` (UI/body), and `JetBrains Mono` (data) — self-hosted in `fonts/` and `agent-kit/fonts/` with verbatim SIL OFL 1.1 licences.
 - **Three new example labs in `examples/`:** `dev-console.html` (API & Log Inspector with `midnight` + `violet` + `contrast`, paginated table, and `<me-drawer>`), `booking-wizard.html` (multi-field intake with focusable error summary + `contrast`), and `editorial-journal.html` (`paper` + `contrast` + `data-scale="reading"`).
 
 ### Fixed
