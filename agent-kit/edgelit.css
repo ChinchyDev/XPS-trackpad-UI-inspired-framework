@@ -54,6 +54,16 @@
      the components layer (below) because they must beat the component rules they cancel. */
   [data-motion="calm"] { --dur: .12s; }
 
+  /* font defaults on any ancestor:
+       editorial (default) — Cormorant Garamond + Jost (architectural / luxury, self-hosted)
+       studio    (opt-in)  — Saira (display/KPI) + Inter (UI/body) + JetBrains Mono (data) */
+  :root { --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  [data-font="studio"] {
+    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --font-display: "Saira", "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
   /* signal scopes: set one attribute, whole component re-colours */
   [data-signal="ok"]   { --sig: var(--ok);   --sig-text: var(--ok-text); --sig-rgb: var(--ok-rgb); }
   [data-signal="warn"] { --sig: var(--warn); --sig-text: var(--warn-text); --sig-rgb: var(--warn-rgb); }
