@@ -10,5 +10,4 @@ examples
 .devin/
 .superpowers/
 .vscode/
-tests/gr-yaris.spec.js
 slm_allocator_dashboard example.html

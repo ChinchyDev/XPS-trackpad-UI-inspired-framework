@@ -64,7 +64,8 @@ test.describe('design tokens (W3C DTCG)', () => {
   });
   test('the primitives left edgelit.css: only the prefers-contrast overrides still set colour tokens by hand', () => {
     const tokensLayer = postcss.parse(css).nodes.find(n => n.type === 'atrule' && n.name === 'layer' && n.params === 'tokens');
-    const defined = []; tokensLayer.walkDecls(d => { if (d.parent.parent?.params?.includes('prefers-contrast')) return; if (/^--(color|radius|space|font|z|accent|ok|warn|err|info|stroke|wash|glow|scrim|elev|on-signal|tick)\b/.test(d.prop) && !/-rgb$/.test(d.prop)) defined.push(d.prop); });
+    const defined = []; tokensLayer.walkDecls(d => { if (d.parent.parent?.params?.includes('prefers-contrast')) return; if (/^--font-/.test(d.prop) && /data-font|^:root$/.test(d.parent.selector)) return;   // hand-authored font presets (editorial default / studio), not generated colour tokens
+      if (/^--(color|radius|space|font|z|accent|ok|warn|err|info|stroke|wash|glow|scrim|elev|on-signal|tick)\b/.test(d.prop) && !/-rgb$/.test(d.prop)) defined.push(d.prop); });
     expect(defined).toEqual([]);
   });
   test('generated CSS holds the same primitives the framework used before, per theme', async ({ page }) => {
@@ -94,7 +95,7 @@ test.describe('design tokens (W3C DTCG)', () => {
     const files = ['edgelit.css', 'dist/tokens.css', 'dist/fallback.css', 'garden.html', 'gallery.html', 'dashboard.html', 'icons.html', 'edgelit.js', 'edgelit-icons.js'].map(read).join('\n');
     const used = new Set([...files.matchAll(/var\((--[\w-]+)\s*[,)]/g)].map(m => m[1]));
     const declared = new Set([...files.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]).concat([...files.matchAll(/setProperty\(\s*'(--[\w-]+)'/g)].map(m => m[1])));
-    const optional = new Set(['--ico-l', '--lit-t', '--lit-b', '--lit-l', '--lit-r', '--lit-wt', '--lit-wb', '--lit-level', '--lit-in', '--lit-out', '--lit-span', '--lit-ax', '--lit-ay', '--v', '--h', '--pct', '--gi-frame', '--c', '--lit-pos', '--scroll-corner']);   // set per element, with fallbacks
+    const optional = new Set(['--ico-l', '--lit-t', '--lit-b', '--lit-l', '--lit-r', '--lit-wt', '--lit-wb', '--lit-level', '--lit-in', '--lit-out', '--lit-span', '--lit-ax', '--lit-ay', '--v', '--h', '--pct', '--gi-frame', '--c', '--lit-pos', '--scroll-corner', '--scroll-offset']);   // set per element, with fallbacks
     const missing = [...used].filter(n => !declared.has(n) && !optional.has(n));
     expect(missing).toEqual([]);
   });
