@@ -82,3 +82,16 @@ test.describe('starter page', () => {
     expect(r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
   });
 });
+
+test.describe('agent guidance', () => {
+  const sec = (n, next) => kit('DESIGN.md').split(n)[1].split(next)[0];
+  test('section 0 asks about layout and forbids copying demo pages', () => {
+    const s = sec('## 0.', '\n## 1.');
+    expect(s).toMatch(/\| Layout \|/); expect(s).toMatch(/Demos are references, not templates/); expect(s).toMatch(/another skill/);
+  });
+  test('checklist covers demo copying', () => { expect(sec('## 11.', '\n## 12.')).toMatch(/No demo page was copied/); });
+  test('section 8 defers to the developer layout and has no recipes', () => {
+    const d = kit('DESIGN.md'); expect(d).not.toMatch(/Page recipes/);
+    expect(sec('## 8.', '\n## 9.')).toMatch(/does not prescribe page layouts/);
+  });
+});

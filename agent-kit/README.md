@@ -19,7 +19,7 @@ Design system: follow agent-kit/DESIGN.md for all UI work (EdgeLit). Its hard ru
 
 ## What's inside
 
-- `DESIGN.md`: philosophy, hard rules, tokens, component markup, page recipes, accessibility, do/don't, checklist. The agent's entry point.
+- `DESIGN.md`: philosophy, hard rules, tokens, component markup, page layout guidance, accessibility, do/don't, checklist. The agent's entry point.
 - `edgelit.css`, `edgelit.js`, `edgelit-elements.js`, `edgelit-icons.js`, `edgelit-icons-extended.js` (optional extended icon set): the working framework (keep `dist/`, `fonts/`, `icons/` next to them).
 - `tokens.json`, `tailwind.preset.js`: the same tokens for other tools.
 - `examples/starter.html`: a complete page that already follows every rule; open it in a browser.

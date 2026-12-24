@@ -27,6 +27,7 @@ The options in this kit are **choices for the developer to make, not features to
 | Font pairing | Editorial (Cormorant + Jost), Studio (Saira + Inter + JetBrains Mono) | Editorial |
 | Accent | stock cyan, a preset (`violet`, `magenta`, `lime`, `moss`), or a brand colour seed | stock cyan |
 | Density | `default`, `compact`, `roomy`, `spacious` | `default` |
+| Layout | own design / another skill's layout / a shipped template (once templates exist) | own design, no template |
 | Text direction / motion | `ltr`/`rtl`; full or reduced motion | `ltr`, full |
 | Fonts and stack | self-host / google / fallback; plain HTML, Tailwind, a framework | self-host, plain HTML |
 
@@ -35,7 +36,8 @@ Rules:
 1. **Ask, don't assume.** If you can't ask (non-interactive run), use the default column and state each default you applied in your final message.
 2. **Record the answers** with `edgelit-init.js init` so they live in `edgelit.config.json`.
 3. **Never add UI the developer didn't request**: no theme picker, font toggle, accent picker, density control or showcase navigation. Components from section 7 are a catalogue to pick from, not a page template to reproduce.
-4. **Examples and the showcase are demos.** Their switchers and demo chrome belong to the demo, not to your product.
+4. **Demos are references, not templates.** `gallery.html`, `garden.html`, `dashboard.html`, `workbench.html` and `samples/` show how components behave. Do not copy their page structure, navigation or demo chrome. If the developer uses another skill for layout, take only tokens, components and rules from EdgeLit.
+5. **Examples and the showcase are demos.** Their switchers and demo chrome belong to the demo, not to your product.
 
 ---
 
@@ -172,7 +174,7 @@ Then use the hashes in your HTML:
 
 ## 7. Component catalogue (canonical markup)
 
-Class prefix `me-`. Modifiers use `--`. Signal via `data-signal`. All of these are exercised in the repo's `garden.html`, pass axe in dark and light, and are covered by tests.
+Class prefix `me-`. Modifiers use `--`. Signal via `data-signal`. All of these are exercised in the repo's `garden.html` (a reference, not a page to copy), pass axe in dark and light, and are covered by tests.
 
 **Layout primitives.** `.me-stack` (vertical flow, gap), `.me-row` (horizontal, wraps), `.me-grid` (auto-fit cells, `style="--cell-min:200px"`), `.me-panel` (flat framed surface), `.me-rule` (hairline divider), `.me-list` (grouped single panel of rows). Responsive behaviour is by container query, not viewport media query: wrap a region and it adapts to its own width.
 
@@ -290,15 +292,9 @@ Or use `<me-dialog label="Add bed" lit="t r l">…fields…<span slot="footer"><
 **Icons** (`icons/sprite.svg` + `icons/sprite-extended.svg`, injected by `edgelit-icons.js` / `edgelit-icons-extended.js`): {{icons}}.
 Use `<svg class="me-ico" aria-hidden="true"><use href="#i-NAME"/></svg>`; sizes `me-ico--sm` (12) `--lg` (20) `--xl` (24). Need a new icon? Follow rule 15 exactly: 16px grid, 1.25 stroke, straight segments, one lit segment (`--ico-l`). Do not substitute an icon pack.
 
-## 8. Page recipes
+## 8. Page layout
 
-- **Sign-in:** two columns on wide containers: a hero side (display serif brand, one line of copy, no stock imagery) and a form side (`.me-field`s, one `.me-btn--primary`, "or continue with" row using `.me-rule` + `.me-label`, alternatives in a `.me-list`). Theme toggle in the corner as `.me-segmented`.
-- **Dashboard / overview:** page head (`.me-title` + subtitle + one primary action) then, in order: alerts that need action, a `.me-grid` of `.me-stat`s (1 headline number each, a delta, a sparkline), then `.me-panel`s with a `.me-label` heading holding a chart or list. Max one primary button per view.
-- **List + detail (CRUD):** filter `.me-segmented`, search field, `.me-table` in `.me-table-wrap`, `.me-pager`; create/edit in a `<dialog>` with a split footer; delete asks for confirmation in a critical dialog.
-- **Form:** one column, `max-width` about 340 to 480px per field, labels above, hint below, errors replace the hint and name the fix ("Choose a crop to continue"), not just "Invalid". Primary button last, aligned to the end.
-- **Settings:** `.me-tabs` or a rail, one panel per group, switches for immediate-effect toggles, buttons for committed changes.
-- **Marketing / landing page:** same language. Large Cormorant headlines, wide-tracked labels, hairline rules between sections, flush full-bleed bands in `canvas`/`panel` tones, a single accent-lit call to action. No gradients, hero illustrations in flat line style only, no stock-photo cards.
-- **Empty / loading / error:** `.me-empty` with a sentence and the next action; `.me-skeleton` bars (never a spinner); inline `.me-alert` for failures with a retry button.
+EdgeLit does not prescribe page layouts. The page structure comes from the developer, from another skill they use for layout, or from a template they chose. Take the tokens, components (section 7) and rules from this file and apply them to that layout. Never copy a demo page (gallery.html, garden.html, dashboard.html) as a layout.
 
 ## 9. Accessibility requirements (the floor)
 
@@ -329,6 +325,7 @@ Use `<svg class="me-ico" aria-hidden="true"><use href="#i-NAME"/></svg>`; sizes 
 ## 11. Before you finish: checklist
 
 - [ ] Section 0 questions were asked (or answered by `edgelit.config.json`); one theme, one font pairing, one accent; no theme/font/accent/density switchers unless the developer asked for them
+- [ ] No demo page was copied; layout came from the developer, another skill, or a template they chose
 - [ ] `<body class="me">` is present
 - [ ] Every interactive element shows an edge cue at rest and more light on hover/focus/press
 - [ ] Only tokens used for colour; no hex literals, no new hues, no pure black/white

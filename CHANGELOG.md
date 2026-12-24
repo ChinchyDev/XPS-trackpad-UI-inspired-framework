@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Agent guidance:** agents must ask the developer about theme, font pairing, accent, density and layout before building, and treat demo pages as references, not templates. DESIGN.md section 8 "Page recipes" is now "Page layout" (EdgeLit does not prescribe layouts); the old recipes moved to TODO.md as V3 template candidates.
+
 ## 2.1.0 — 2026-12-22
 
 ### Added
