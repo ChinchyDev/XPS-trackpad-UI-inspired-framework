@@ -5,3 +5,10 @@ playwright-report/
 release/
 examples
 
+
+.impeccable/
+.devin/
+.superpowers/
+.vscode/
+tests/gr-yaris.spec.js
+slm_allocator_dashboard example.html
