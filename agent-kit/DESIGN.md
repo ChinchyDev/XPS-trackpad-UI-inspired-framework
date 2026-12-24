@@ -14,6 +14,29 @@ Use this kit in one of two ways:
 
 If anything in this file contradicts your instinct about "good modern UI", **this file wins**. The common instincts (rounded cards, drop shadows, gradients, pill buttons, coloured icons) are exactly what this system rejects.
 
+## 0. Ask the developer first (mandatory)
+
+The options in this kit are **choices for the developer to make, not features to include.** Themes, fonts, accents and density are alternatives. A page uses exactly one of each. Do not ship them all, and do not add switchers for them to the UI.
+
+**Before writing any markup, ask the developer these questions and wait for the answers.** If an `edgelit.config.json` exists, it already holds the answers: use it and don't ask again.
+
+| Question | Options | Default if the developer says "you pick" |
+|---|---|---|
+| Theme | `dark`, `light`, or a preset (`midnight`, `paper`, `contrast`) | `dark` |
+| Should users be able to change theme? | no / yes (which themes) | no. Fixed `data-theme`, no `data-edgelit-themes`, no picker |
+| Font pairing | Editorial (Cormorant + Jost), Studio (Saira + Inter + JetBrains Mono) | Editorial |
+| Accent | stock cyan, a preset (`violet`, `magenta`, `lime`, `moss`), or a brand colour seed | stock cyan |
+| Density | `default`, `compact`, `roomy`, `spacious` | `default` |
+| Text direction / motion | `ltr`/`rtl`; full or reduced motion | `ltr`, full |
+| Fonts and stack | self-host / google / fallback; plain HTML, Tailwind, a framework | self-host, plain HTML |
+
+Rules:
+
+1. **Ask, don't assume.** If you can't ask (non-interactive run), use the default column and state each default you applied in your final message.
+2. **Record the answers** with `edgelit-init.js init` so they live in `edgelit.config.json`.
+3. **Never add UI the developer didn't request**: no theme picker, font toggle, accent picker, density control or showcase navigation. Components from section 7 are a catalogue to pick from, not a page template to reproduce.
+4. **Examples and the showcase are demos.** Their switchers and demo chrome belong to the demo, not to your product.
+
 ---
 
 ## 1. The idea in one minute
@@ -401,6 +424,7 @@ Use `<svg class="me-ico" aria-hidden="true"><use href="#i-NAME"/></svg>`; sizes 
 
 ## 11. Before you finish: checklist
 
+- [ ] Section 0 questions were asked (or answered by `edgelit.config.json`); one theme, one font pairing, one accent; no theme/font/accent/density switchers unless the developer asked for them
 - [ ] `<body class="me">` is present
 - [ ] Every interactive element shows an edge cue at rest and more light on hover/focus/press
 - [ ] Only tokens used for colour; no hex literals, no new hues, no pure black/white
