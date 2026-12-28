@@ -76,3 +76,13 @@ test.describe('phone layout @responsive', () => {
     });
   }
 });
+
+// 3.0 density baselines: compact (28px) and roomy (44px) control heights
+for (const density of ['compact', 'roomy']) {
+  test(`garden components (${density} density)`, async ({ page }) => {
+    await page.goto(url('garden.html', '#app-components')); await settle(page);
+    await page.evaluate(d => { document.documentElement.dataset.density = d; }, density);
+    await page.waitForTimeout(300);
+    await expect(page).toHaveScreenshot(`garden-components-${density}.png`, { ...OPTS, mask: [page.locator('#today')] });
+  });
+}

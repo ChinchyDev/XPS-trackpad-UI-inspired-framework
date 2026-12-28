@@ -162,15 +162,15 @@ Hard cap: **4px** (enforced by a test).
 - Round 4-6: backgrounds softened, grouped panels, notch toasts, simple checkbox/radio, switch trail, side nav v2, tests, coverage gaps closed, badge redesign
 
 
-## V3 candidates: page layout templates
-Removed from DESIGN.md section 8 (EdgeLit does not prescribe layouts; layout belongs to the developer or another skill). Re-introduce only as opt-in templates in `agent-kit/templates/`, extracted from garden, each with its own test:
+## V3 page layout templates (shipped in v3.0.0)
+Opt-in templates live in `kit-src/templates/` → `agent-kit/templates/` (and `release/EdgeLit/templates/`), audited by `tests/templates.spec.js` across dark, light, RTL, and 375px phone viewports:
 
-- [ ] **Sign-in:** two columns on wide containers: a hero side (display serif brand, one line of copy, no stock imagery) and a form side (`.me-field`s, one `.me-btn--primary`, "or continue with" row using `.me-rule` + `.me-label`, alternatives in a `.me-list`). Theme toggle in the corner as `.me-segmented` (only if the developer wants a theme switch).
-- [ ] **Dashboard / overview (admin shell):** page head (`.me-title` + subtitle + one primary action), then alerts that need action, a `.me-grid` of `.me-stat`s (1 headline number, a delta, a sparkline), then `.me-panel`s with a `.me-label` heading holding a chart or list. Max one primary button per view.
-- [ ] **List + detail (CRUD):** filter `.me-segmented`, search field, `.me-table` in `.me-table-wrap`, `.me-pager`; create/edit in a `<dialog>` with a split footer; delete confirms in a critical dialog.
-- [ ] **Form:** one column, `max-width` about 340 to 480px per field, labels above, hint below, errors replace the hint and name the fix, primary button last, aligned to the end.
-- [ ] **Settings:** `.me-tabs` or a rail, one panel per group, switches for immediate-effect toggles, buttons for committed changes.
-- [ ] **Marketing / landing page:** large Cormorant headlines, wide-tracked labels, hairline rules between sections, flush full-bleed bands in `canvas`/`panel` tones, a single accent-lit call to action; no gradients, flat line illustrations only, no stock-photo cards.
-- [ ] **Empty / loading / error:** `.me-empty` with a sentence and the next action; `.me-skeleton` bars (never a spinner); inline `.me-alert` for failures with a retry button.
-- [ ] Section 0 lists the templates once they exist.
+- [x] **Sign-in (`sign-in.html`):** two columns on wide containers (`@container`), hero + form, `.me-rule` + `.me-label` divider, `.me-list` alternatives, no unsolicited theme switcher.
+- [x] **Dashboard / overview (`dashboard.html`):** page head + single primary button, actionable alert, `.me-grid` of `.me-stat`s with sparklines, `.me-panel` chart + recent incidents list.
+- [x] **List + detail (`crud.html`):** filter `.me-segmented`, search, `.me-table` in `.me-table-wrap`, `.me-pager`, create `<dialog>` with `.me-split` footer, critical revoke `<dialog data-signal="err">`.
+- [x] **Form (`form.html`):** single column (`max-width: 440px`), inline error fix guidance, end-aligned primary button.
+- [x] **Settings (`settings.html`):** `.me-tabs`, one panel per group, `.me-switch` immediate toggles, `.me-btn--primary` committed form changes.
+- [x] **Marketing / landing page (`marketing.html`):** display headlines, wide-tracked labels, hairline rules, flush `canvas`/`panel` bands, single primary CTA, flat-line SVG schematic (no gradients, no stock cards).
+- [x] **Empty / loading / error (`states.html`):** `.me-empty` with next action, `.me-skeleton` bars (never a spinner), inline `.me-alert` with retry.
+- [x] Section 0 lists all shipped templates automatically (`{{templates}}`).
 

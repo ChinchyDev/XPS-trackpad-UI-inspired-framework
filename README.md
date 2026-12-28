@@ -32,6 +32,7 @@ Clone the repo and open any of these straight from the folder (no server needed)
 | `gallery.html` | Every component and state, with theme and density switches |
 | `icons.html` | The icon lab |
 | `agent-kit/examples/starter.html` | A small page that already follows the rules. Copy it |
+| `agent-kit/templates/` | 7 opt-in, WCAG 2.2 AA tested page templates (`sign-in`, `form`, `dashboard`, `crud`, `settings`, `marketing`, `states`) |
 
 **Scaffold your own project** — the zero-dependency config CLI (ships in the release zip and `agent-kit/`):
 
@@ -50,7 +51,7 @@ No npm install needed — `edgelit-init.js` only requires `edgelit-color.js` and
 <html lang="en" data-theme="dark">          <!-- "dark", "light", or a preset: midnight / paper / contrast -->
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="stylesheet" href="edgelit.css">
+  <link rel="stylesheet" href="edgelit.css"> <!-- or single-file bundle: dist/edgelit.css -->
 </head>
 <body class="me">                              <!-- required: the scope class -->
   <script src="edgelit-icons.js"></script>   <!-- first thing in body -->
