@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Empty, Loading &amp; Error States — EdgeLit Template</title>
+  <link rel="stylesheet" href="../edgelit.css">
+  <style>
+    .st-shell { max-width: 820px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
+    .st-head { display: flex; flex-direction: column; gap: var(--space-1); padding-bottom: var(--space-4); border-bottom: 1px solid var(--stroke-divider); }
+    .st-sub { color: var(--color-text-muted); font-size: var(--text-md); }
+    .st-card { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+    .st-skel-row { display: flex; flex-direction: column; gap: var(--space-2); }
+    .st-alert-body { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+  </style>
+</head>
+<body class="me">
+  <main class="st-shell">
+    <header class="st-head">
+      <span class="me-label">Async UI States</span>
+      <h1 class="me-title">Empty, Loading &amp; Error Patterns</h1>
+      <p class="st-sub">Skeleton bars instead of spinners, clear empty states with one next step, and inline error alerts with retry.</p>
+    </header>
+
+    <section class="me-panel st-card" aria-labelledby="st-empty-h">
+      <span class="me-label" id="st-empty-h">Empty State</span>
+      <div class="me-empty">
+        <h2 class="me-title">No deployments yet</h2>
+        <p class="st-sub">Connect a repository or push your first release artifact to begin tracking rollouts.</p>
+        <button type="button" class="me-btn me-btn--primary" id="btn-create-first">Create deployment</button>
+      </div>
+    </section>
+
+    <section class="me-panel st-card" aria-labelledby="st-load-h" aria-busy="true">
+      <span class="me-label" id="st-load-h">Loading State (Skeleton Bars — Never a Spinner)</span>
+      <div class="st-skel-row">
+        <div class="me-skeleton" style="width: 42%"></div>
+        <div class="me-skeleton" style="width: 100%"></div>
+        <div class="me-skeleton" style="width: 84%"></div>
+        <div class="me-skeleton" style="width: 66%"></div>
+      </div>
+    </section>
+
+    <section class="me-panel st-card" aria-labelledby="st-err-h">
+      <span class="me-label" id="st-err-h">Inline Error State</span>
+      <div class="me-alert" data-signal="err" role="alert" id="err-box">
+        <span class="me-glyph" aria-hidden="true">!</span>
+        <div class="st-alert-body">
+          <div>
+            <div class="me-alert-title">Could not load audit records</div>
+            <div>The telemetry endpoint timed out after 5 seconds. Your local changes are safe.</div>
+          </div>
+          <button type="button" class="me-btn" id="btn-retry">Retry</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="me-toasts" id="toasts" aria-live="polite"></div>
+  <script src="../edgelit-icons.js"></script>
+  <script src="../edgelit.js"></script>
+  <script>
+    document.getElementById('btn-create-first').addEventListener('click', () => {
+      ME.toast('Opening new deployment flow…', { signal: 'info', host: document.getElementById('toasts') });
+    });
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      ME.toast('Retrying telemetry sync…', { signal: 'ok', host: document.getElementById('toasts') });
+    });
+  </script>
+</body>
+</html>

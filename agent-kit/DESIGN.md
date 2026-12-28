@@ -27,7 +27,7 @@ The options in this kit are **choices for the developer to make, not features to
 | Font pairing | Studio (Saira + Inter + JetBrains Mono), Editorial (Cormorant + Jost, opt-in via `data-font="editorial"`) | Studio |
 | Accent | stock cyan, a preset (`violet`, `magenta`, `lime`, `moss`), or a brand colour seed | stock cyan |
 | Density | `default`, `compact`, `roomy`, `spacious` | `default` |
-| Layout | own design / another skill's layout / an opt-in template from `templates/` (`crud.html`, `dashboard.html`, `form.html`, `settings.html`, `sign-in.html`) | own design, no template |
+| Layout | own design / another skill's layout / an opt-in template from `templates/` (`crud.html`, `dashboard.html`, `form.html`, `marketing.html`, `settings.html`, `sign-in.html`, `states.html`) | own design, no template |
 | Text direction / motion | `ltr`/`rtl`; full or reduced motion | `ltr`, full |
 | Fonts and stack | self-host / google / fallback; plain HTML, Tailwind, a framework | self-host, plain HTML |
 

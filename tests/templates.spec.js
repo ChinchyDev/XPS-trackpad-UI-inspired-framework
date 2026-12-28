@@ -162,3 +162,26 @@ test.describe('template interactions: dashboard, crud & settings', () => {
     await expect(page.locator('#toasts .me-alert')).toContainText('saved');
   });
 });
+
+test.describe('template interactions: marketing & states', () => {
+  test('marketing.html has no gradients on section bands, no stock images, and one primary CTA', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/marketing.html'));
+    const check = await page.evaluate(() => {
+      const bands = [...document.querySelectorAll('.mkt-band')];
+      const gradBands = bands.filter(b => /gradient/i.test(getComputedStyle(b).backgroundImage)).length;
+      const imgs = document.querySelectorAll('img').length;
+      const primary = document.querySelectorAll('.me-btn--primary').length;
+      return { gradBands, imgs, primary };
+    });
+    expect(check).toEqual({ gradBands: 0, imgs: 0, primary: 1 });
+  });
+
+  test('states.html renders empty, skeleton, and error retry patterns', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/states.html'));
+    await expect(page.locator('.me-empty')).toBeVisible();
+    await expect(page.locator('.me-skeleton')).toHaveCount(4);
+    await expect(page.locator('#err-box.me-alert[data-signal="err"]')).toBeVisible();
+    await page.click('#btn-retry');
+    await expect(page.locator('#toasts .me-alert')).toContainText('Retrying');
+  });
+});

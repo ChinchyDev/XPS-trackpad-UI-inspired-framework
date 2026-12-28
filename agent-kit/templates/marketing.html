@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Marketing — EdgeLit Template</title>
+  <link rel="stylesheet" href="../edgelit.css">
+  <style>
+    .mkt-band { width: 100%; padding: var(--space-8) var(--space-4); }
+    .mkt-band--canvas { background: var(--color-canvas); }
+    .mkt-band--panel  { background: var(--color-panel); }
+    .mkt-inner { container: mkt / inline-size; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-6); }
+    .mkt-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+    .mkt-brand { font: 600 18px/1 var(--font-display); letter-spacing: var(--track-display); text-transform: uppercase; color: var(--color-text-primary); text-decoration: none; }
+    .mkt-links { display: flex; align-items: center; gap: var(--space-6); list-style: none; }
+    .mkt-links a { color: var(--color-text-muted); text-decoration: none; font-size: var(--text-sm); letter-spacing: var(--track-ui); text-transform: uppercase; }
+    .mkt-links a:hover { color: var(--color-text-primary); }
+    .mkt-hero { display: grid; grid-template-columns: 1fr; gap: var(--space-6); align-items: center; padding-block: var(--space-6); }
+    .mkt-h1 { font: 600 clamp(30px, 5vw, 48px)/1.08 var(--font-display); letter-spacing: var(--track-base); color: var(--color-text-primary); }
+    .mkt-lead { max-width: 50ch; font-size: var(--text-lg); line-height: 1.55; color: var(--color-text-muted); }
+    .mkt-line-art { width: 100%; max-width: 420px; height: auto; display: block; border: 1px solid var(--stroke-divider); border-radius: var(--radius-micro); background: var(--color-surface); }
+    .mkt-line-art line, .mkt-line-art rect { fill: none; stroke: var(--stroke-divider-hover); stroke-width: 1; }
+    .mkt-line-art .lit { stroke: var(--accent); stroke-width: 2; }
+    .mkt-pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-6); }
+    .mkt-pillar { display: flex; flex-direction: column; gap: var(--space-2); padding-inline-start: var(--space-4); border-inline-start: 1px solid var(--stroke-divider-hover); }
+    .mkt-pillar h2 { font: 600 var(--text-lg)/1.3 var(--font-display); letter-spacing: var(--track-ui); text-transform: uppercase; }
+    .mkt-pillar p { color: var(--color-text-muted); font-size: var(--text-md); line-height: 1.55; }
+    .mkt-cta-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+    .mkt-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; color: var(--color-text-muted); font-size: var(--text-sm); }
+    @container mkt (min-width: 760px) {
+      .mkt-hero { grid-template-columns: 1.25fr 1fr; }
+    }
+  </style>
+</head>
+<body class="me">
+  <header class="mkt-band mkt-band--canvas">
+    <div class="mkt-inner">
+      <nav class="mkt-nav" aria-label="Primary">
+        <a class="mkt-brand" href="#top">Northstar</a>
+        <ul class="mkt-links">
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#metrics">Metrics</a></li>
+          <li><a href="#start">Deploy</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <hr class="me-rule">
+
+  <main id="top">
+    <section class="mkt-band mkt-band--panel" aria-labelledby="hero-title">
+      <div class="mkt-inner">
+        <div class="mkt-hero">
+          <div class="me-stack">
+            <span class="me-label">Deterministic Edge Infrastructure</span>
+            <h1 class="mkt-h1" id="hero-title">Flush control surfaces for systems that cannot fail silently.</h1>
+            <p class="mkt-lead">Deploy immutable telemetry pipelines across regions with zero runtime bloat, strict contrast guarantees, and sub-50ms p95 routing.</p>
+            <div class="me-row">
+              <a href="#start" class="me-btn me-btn--primary" id="hero-cta">Request access</a>
+              <a href="#architecture" class="me-btn me-btn--ghost">Read architecture</a>
+            </div>
+          </div>
+          <!-- Flat line architectural diagram (zero gradients, zero stock photography) -->
+          <svg class="mkt-line-art" viewBox="0 0 360 220" role="img" aria-label="Edge routing schematic">
+            <rect x="20" y="20" width="320" height="180"/>
+            <line x1="20" y1="70" x2="340" y2="70"/>
+            <line x1="140" y1="70" x2="140" y2="200"/>
+            <line x1="240" y1="70" x2="240" y2="200"/>
+            <line class="lit" x1="20" y1="20" x2="160" y2="20"/>
+            <rect x="44" y="96" width="72" height="40"/>
+            <line class="lit" x1="44" y1="96" x2="116" y2="96"/>
+            <rect x="164" y="96" width="52" height="76"/>
+            <line class="lit" x1="164" y1="96" x2="164" y2="172"/>
+            <rect x="264" y="96" width="52" height="40"/>
+            <line class="lit" x1="264" y1="136" x2="316" y2="136"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <hr class="me-rule">
+
+    <section class="mkt-band mkt-band--canvas" id="architecture" aria-labelledby="arch-h">
+      <div class="mkt-inner">
+        <span class="me-label" id="arch-h">Core Principles</span>
+        <div class="mkt-pillars">
+          <div class="mkt-pillar">
+            <h2>Zero Runtime Overhead</h2>
+            <p>Compiled static assets ship without client hydration cascades or third-party telemetry scripts.</p>
+          </div>
+          <div class="mkt-pillar">
+            <h2>Auditable State</h2>
+            <p>Every routing change, approval, and alert transition writes to an append-only ledger.</p>
+          </div>
+          <div class="mkt-pillar">
+            <h2>Built for Operators</h2>
+            <p>Keyboard-first navigation, crisp hairline grids, and WCAG 2.2 AA contrast in every environment.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="me-rule">
+
+    <section class="mkt-band mkt-band--panel" id="metrics" aria-label="Platform metrics">
+      <div class="mkt-inner">
+        <span class="me-label">Measured Guarantees</span>
+        <div class="me-grid" style="--cell-min: 200px">
+          <div class="me-stat">
+            <span class="me-label">P95 Route Time</span>
+            <span class="me-stat-value">38ms</span>
+            <span class="me-delta" data-signal="ok">Global median</span>
+          </div>
+          <div class="me-stat">
+            <span class="me-label">Bundle Footprint</span>
+            <span class="me-stat-value">23KB</span>
+            <span class="me-delta" data-signal="info">Gzipped CSS</span>
+          </div>
+          <div class="me-stat">
+            <span class="me-label">Contrast Floor</span>
+            <span class="me-stat-value">4.5:1</span>
+            <span class="me-delta" data-signal="ok">OKLCH build-gated</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="me-rule">
+
+    <section class="mkt-band mkt-band--canvas" id="start" aria-labelledby="start-h">
+      <div class="mkt-inner">
+        <div class="mkt-cta-row">
+          <div class="me-stack">
+            <span class="me-label">Ready to deploy</span>
+            <h2 class="me-title" id="start-h">Start with a single self-hosted node</h2>
+          </div>
+          <button type="button" class="me-btn" id="btn-docs">Copy install command</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <hr class="me-rule">
+
+  <footer class="mkt-band mkt-band--panel">
+    <div class="mkt-inner mkt-foot">
+      <span>Northstar Systems</span>
+      <span>MIT Licence · Zero third-party trackers</span>
+    </div>
+  </footer>
+
+  <div class="me-toasts" id="toasts" aria-live="polite"></div>
+  <script src="../edgelit-icons.js"></script>
+  <script src="../edgelit.js"></script>
+  <script>
+    document.getElementById('btn-docs').addEventListener('click', () => {
+      ME.toast('Copied install command to clipboard', { signal: 'ok', host: document.getElementById('toasts') });
+    });
+  </script>
+</body>
+</html>
