@@ -995,7 +995,7 @@
 
   /* Notifications are a NOTCH: they hang from the top edge of the viewport, open from the middle outward, and only the
      BOTTOM edge is lit. That edge appears first (it peeks out alone) to catch the eye, then the body drops in behind it. */
-  .me-toasts { position: fixed; top: 0; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); z-index: var(--z-toast);
+  .me-toasts { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); z-index: var(--z-toast);
     width: min(440px, calc(100vw - 32px)); pointer-events: none; }
   .me-toasts > .me-alert { pointer-events: auto; width: 100%; justify-content: center; align-items: center; text-align: start; border: 0; border-start-start-radius: 0; border-start-end-radius: 0; border-end-end-radius: var(--radius-float); border-end-start-radius: var(--radius-float);
     background: var(--color-overlay); padding: var(--space-3) var(--space-6) calc(var(--space-3) + 2px);
@@ -1032,14 +1032,16 @@
   .me-menu-item:is(:hover, :focus-visible, [aria-selected="true"]) { color: var(--color-text-primary); box-shadow: inset calc(2px * var(--dir)) 0 0 var(--sig); background: var(--sig-fill); outline: 0; }
   .me-menu-item[data-signal="err"] { color: var(--err-text); }
 
-  dialog.me-modal { container: me-modal / inline-size; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--color-overlay); color: var(--color-text-primary);
+  dialog.me-modal { container: me-modal / inline-size; padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: hidden; background: var(--color-overlay); color: var(--color-text-primary);
     border: 1px solid var(--stroke-divider-hover); border-radius: var(--radius-float); box-shadow: none; }
+  dialog.me-modal[open] { display: flex; flex-direction: column; }
   dialog.me-modal::backdrop { background: var(--scrim); backdrop-filter: var(--scrim-filter); }
-  .me-modal-head { padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--stroke-divider); display: flex; justify-content: space-between; align-items: center; }
-  .me-modal-body { padding: var(--space-6); max-height: 60vh; overflow: auto; }
+  .me-modal-head { flex: none; padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--stroke-divider); display: flex; justify-content: space-between; align-items: center; }
+  .me-modal-body { flex: 1 1 auto; min-height: 0; padding: var(--space-6); overflow: auto; }
+  dialog.me-modal > .me-split { flex: none; }
 
   /* docked drawer: a non-modal dialog pinned to the inline end (or start), the lit edge facing the content */
-  dialog.me-drawer { position: fixed; z-index: var(--z-modal); inset-block: 0; inset-inline-start: auto; inset-inline-end: 0; margin: 0; height: auto; max-height: none; width: min(400px, 92vw); max-width: none; padding: 0;
+  dialog.me-drawer { position: fixed; z-index: var(--z-modal); inset-block: 0; inset-inline-start: auto; inset-inline-end: 0; margin: 0; height: auto; max-height: 100dvh; width: min(400px, 92vw); max-width: none; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
     background: var(--color-overlay); color: var(--color-text-primary); border: 0; border-inline-start: 1px solid var(--stroke-divider-hover);
     --drawer-from: 100%; }
   dialog.me-drawer[data-side="start"] { inset-inline: 0 auto; border-inline-start: 0; border-inline-end: 1px solid var(--stroke-divider-hover); --drawer-from: -100%; }
@@ -1455,6 +1457,7 @@
   @container me-steps (max-width: 480px) { .me-steps > li { flex: 1 1 120px; } }
   @container me-nav (max-width: 640px) { .me-tab { padding: var(--space-3) var(--space-4); } .me-nav > .me-tabs { flex-basis: 100%; } .me-nav-end { flex: 1 1 100%; margin-inline-start: 0; } }
   @container me-modal (max-width: 480px) { .me-modal-body { padding: var(--space-4); } }
+  @container me-modal (max-width: 360px) { .me-split > button { padding: var(--space-2); line-height: 1.25; } }
 }
 
 @layer utilities {

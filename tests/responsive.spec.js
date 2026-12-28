@@ -118,3 +118,41 @@ test.describe('component container reflow & sticky-col @responsive', () => {
     expect(rtlSticky).toBe('sticky');
   });
 });
+
+test.describe('short-window & mobile overlay hardening @responsive', () => {
+  test('short window (640x320) modal clamps to 100dvh so split footer stays visible', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 320 });
+    const rows = Array.from({ length: 30 }, (_, i) => `<p>Policy clause ${i + 1}: standard academic terms.</p>`).join('');
+    await loadLab(page, `<dialog class="me-modal me-lit" data-lit="t" id="m-short">` +
+      `<div class="me-modal-head" style="min-height:80px"><span class="me-title">Terms &amp; Fee Policy</span></div>` +
+      `<div class="me-modal-body">${rows}</div>` +
+      `<div class="me-split" id="m-foot"><button data-c="l">Accept</button><button data-c="r">Cancel</button></div>` +
+      `</dialog>`);
+    await page.evaluate(() => document.getElementById('m-short').showModal());
+    const dlg = await page.locator('#m-short').boundingBox();
+    const foot = await page.locator('#m-foot').boundingBox();
+    const bodyScrolls = await page.locator('.me-modal-body').evaluate(el => el.scrollHeight > el.clientHeight);
+    expect(dlg.height).toBeLessThanOrEqual(320 - 16);
+    expect(foot.y + foot.height).toBeLessThanOrEqual(320);
+    expect(bodyScrolls).toBe(true);
+  });
+
+  test('toast notch clamps cleanly inside 360px viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await loadLab(page, '<main style="padding:16px">Page</main>');
+    await page.evaluate(() => ME.toast('Payment receipt RCP-2026-5041 recorded and emailed to your student address.', { signal: 'ok', action: { label: 'View', run() {} }, ms: Infinity }));
+    const box = await page.locator('.me-toasts > .me-alert').boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  });
+
+  test('datepicker popover clamps inside short 960x540 window', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 540 });
+    await loadLab(page, '<div style="padding-top:340px;padding-inline:16px"><div class="me-anchor"><input id="dp"></div></div>');
+    await page.evaluate(() => ME.datepicker(document.getElementById('dp')));
+    await page.click('.me-affix');
+    const pop = await page.locator('.me-cal').boundingBox();
+    expect(pop.y).toBeGreaterThanOrEqual(0);
+    expect(pop.y + pop.height).toBeLessThanOrEqual(540);
+  });
+});
