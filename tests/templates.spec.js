@@ -185,3 +185,27 @@ test.describe('template interactions: marketing & states', () => {
     await expect(page.locator('#toasts .me-alert')).toContainText('Retrying');
   });
 });
+
+test.describe('template multi-viewport audit @responsive', () => {
+  for (const name of ['sign-in.html', 'form.html', 'dashboard.html', 'crud.html', 'settings.html', 'marketing.html', 'states.html']) {
+    test(`${name} has zero horizontal overflow and healthy controls`, async ({ page }, info) => {
+      const errs = [];
+      page.on('pageerror', e => errs.push(e.message));
+      page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+      await page.goto(url(`agent-kit/templates/${name}`));
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${name} overflow on ${info.project.name}`).toBeLessThanOrEqual(1);
+      expect(errs, `${name} errors on ${info.project.name}`).toEqual([]);
+      if (info.project.name === 'phone') {
+        await page.setViewportSize({ width: 360, height: 640 });
+        const smallOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(smallOverflow, `${name} overflow on 360x640`).toBeLessThanOrEqual(1);
+      }
+      if (info.project.name === 'split') {
+        await page.setViewportSize({ width: 960, height: 540 });
+        const shortOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(shortOverflow, `${name} overflow on 960x540`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+});

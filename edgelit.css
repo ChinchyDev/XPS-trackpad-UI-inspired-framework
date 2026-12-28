@@ -479,7 +479,7 @@
   dialog.me-modal[open] { display: flex; flex-direction: column; }
   dialog.me-modal::backdrop { background: var(--scrim); backdrop-filter: var(--scrim-filter); }
   .me-modal-head { flex: none; padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--stroke-divider); display: flex; justify-content: space-between; align-items: center; }
-  .me-modal-body { flex: 1 1 auto; min-height: 0; padding: var(--space-6); overflow: auto; }
+  .me-modal-body { flex: 1 1 auto; min-height: 0; max-height: 60vh; padding: var(--space-6); overflow: auto; }
   dialog.me-modal > .me-split { flex: none; }
 
   /* docked drawer: a non-modal dialog pinned to the inline end (or start), the lit edge facing the content */

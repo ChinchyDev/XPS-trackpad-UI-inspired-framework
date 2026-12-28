@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.2.0 — 2026-12-29
+
+### Added
+- **Adaptive `.me-shell` & `[data-side-toggle]`:** Container-query-driven app shell (`>= 1080px` expanded `220px` rail, `680–1079px` auto-collapsed `64px` icon rail for tablets & split-screen desktop windows, `< 680px` off-canvas drawer with scrim, `Escape` dismissal, and focus return).
+- **Sticky first table column (`table.me-table[data-sticky-col]`):** RTL-safe (`inset-inline-start: 0`) pinned identifier column with opaque panel/surface backing for narrow viewports.
+- **Container-query component reflow:** `.me-pie` stacks legend below donut under `340px`, `.me-segmented` scrolls internally on narrow `360px` screens instead of overflowing, and `.me-steps` wraps cleanly under `480px`.
+- **Multi-viewport Playwright matrix:** Added `tablet` (`768×1024`, touch) and `split` (`800×720`, mouse) Playwright projects plus `tests/responsive.spec.js` and multi-viewport template audits (`360×640`, `390×800`, `768×1024`, `800×720`, `960×540`).
+
+### Fixed
+- **Short-window & notched-mobile overlay clamping:** `dialog.me-modal`, `dialog.me-drawer`, `.me-split`, and `.me-toasts` clamp to `100dvh` and respect `env(safe-area-inset-*)` so modal headers and split footers stay reachable on `640×320` / `960×540` short windows and `360×640` phones.
+
 ## 3.1.1 — 2026-12-29
 
 ### Fixed
