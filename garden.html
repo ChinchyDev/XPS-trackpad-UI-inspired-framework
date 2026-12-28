@@ -246,6 +246,9 @@
           <div class="me-stack"><div class="me-label" id="ch-l9">Edge case · a single reading</div><div class="me-chart" id="ch-one" role="img" aria-labelledby="ch-l9"></div></div>
           <div class="me-stack"><div class="me-label" id="ch-l10">Edge case · flat line</div><div class="me-chart" id="ch-flat" role="img" aria-labelledby="ch-l10"></div></div>
           <div class="me-stack"><div class="me-label" id="ch-l11">Edge case · no data</div><div class="me-chart" id="ch-empty" role="img" aria-labelledby="ch-l11"></div></div>
+          <div class="me-stack"><div class="me-label" id="ch-l12">Stacked bars · water by source (L)</div><div class="me-chart" id="ch-bar-stack" role="group" aria-labelledby="ch-l12"></div></div>
+          <div class="me-stack"><div class="me-label" id="ch-l13">Negative bars · moisture delta (%)</div><div class="me-chart" id="ch-bar-neg" role="group" aria-labelledby="ch-l13"></div></div>
+          <div class="me-stack"><div class="me-label" id="ch-l14">Pie chart · water allocation (L)</div><div id="ch-pie" aria-labelledby="ch-l14"></div></div>
         </div>
       </section>
 
@@ -480,6 +483,9 @@ function drawCharts(){
   ME.chart($('#ch-one'),[37],{labels:['Today'],unit:'%',min:0,max:100});
   ME.chart($('#ch-flat'),[50,50,50,50,50,50],{labels:['a','b','c','d','e','f'],unit:'%'});
   ME.chart($('#ch-empty'),[],{empty:'No readings yet'});
+  ME.bars($('#ch-bar-stack'),[{name:'Rainwater',data:[120,180,90,210,160,140,190],signal:'ok'},{name:'Mains',data:[80,60,140,40,70,95,55],signal:'info'}],{labels:DAYS,unit:' L',stacked:true,axis:true,table:true,caption:'Water by source'});
+  ME.bars($('#ch-bar-neg'),[4,-2,6,-5,1,-3,5],{labels:DAYS,unit:'%',axis:true,caption:'Daily moisture delta'});
+  ME.pie($('#ch-pie'),[{name:'Drip',value:480,signal:'ok'},{name:'Sprinkler',value:270,signal:'info'},{name:'Manual',value:160,signal:'warn'},{name:'Reserve',value:90,alt:true}],{donut:true,unit:' L',table:true,caption:'Water allocation'});
   chartsDrawn=true;}
 function drawSparks(){ME.chart($('#sp-moist'),[48,46,44,43,40,38,36],{spark:true});ME.chart($('#sp-water'),WEEK,{spark:true});}
 bars($('#hero-bars'),WEEK);bars($('#bars'),WEEK);drawSparks();

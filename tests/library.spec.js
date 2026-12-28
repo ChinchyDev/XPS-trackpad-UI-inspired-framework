@@ -545,3 +545,80 @@ test.describe('component follow-ups (legend toggle, chart keyboard, Intl locale,
     expect(await page.evaluate(() => window.__tm.selected().map(n => n.id))).toEqual(['b', 'g']);
   });
 });
+
+test.describe('bar chart variants (ME.bars: stacked & negative)', () => {
+  test('garden telemetry renders stacked and negative bar charts cleanly with zero NaN', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    const stack = page.locator('#ch-bar-stack');
+    const neg = page.locator('#ch-bar-neg');
+    await expect(stack.locator('rect.bar-cap')).toHaveCount(14);   // 7 days x 2 series
+    await expect(stack.locator('.me-legend button')).toHaveCount(2);
+    await expect(stack.locator('table.me-sr tbody tr')).toHaveCount(7);
+    await expect(neg.locator('line.zero')).toHaveCount(1);
+    await expect(neg.locator('g[data-neg] rect.bar-cap')).toHaveCount(3);
+    const bad = await page.evaluate(() => ['#ch-bar-stack', '#ch-bar-neg'].filter(id => /NaN|undefined/.test(document.querySelector(id).innerHTML)).length);
+    expect(bad).toBe(0);
+  });
+  test('stacked bar legend toggles series visibility and recalculates stack', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    const stack = page.locator('#ch-bar-stack');
+    await stack.locator('.me-legend button').nth(1).click();
+    await expect(stack.locator('rect.bar-cap')).toHaveCount(7);
+    await stack.locator('.me-legend button').nth(1).click();
+    await expect(stack.locator('rect.bar-cap')).toHaveCount(14);
+  });
+  test('edge cases: all-negative, mixed positive/negative stack, nulls, empty, and keyboard navigation', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="b-allneg"></div><div id="b-mix"></div><div id="b-empty"></div>');
+      ME.bars(document.querySelector('#b-allneg'), [-12, -4, null, -9], { labels: ['Q1', 'Q2', 'Q3', 'Q4'], axis: true, unit: '%' });
+      ME.bars(document.querySelector('#b-mix'), [{ name: 'Gain', data: [10, 5, 8], signal: 'ok' }, { name: 'Loss', data: [-4, -9, -2], signal: 'err' }], { labels: ['A', 'B', 'C'], stacked: true, axis: true });
+      ME.bars(document.querySelector('#b-empty'), [], { empty: 'No bar data' });
+    });
+    await expect(page.locator('#b-allneg line.zero')).toHaveCount(1);
+    await expect(page.locator('#b-allneg g[data-neg]')).toHaveCount(3);
+    await expect(page.locator('#b-mix line.zero')).toHaveCount(1);
+    await expect(page.locator('#b-mix rect.bar-cap')).toHaveCount(6);
+    await expect(page.locator('#b-empty .me-empty')).toContainText('No bar data');
+    const bad = await page.evaluate(() => ['#b-allneg', '#b-mix'].filter(id => /NaN|undefined/.test(document.querySelector(id).innerHTML)).length);
+    expect(bad).toBe(0);
+    // keyboard roving focus on bars
+    const hits = page.locator('#b-mix rect.hit');
+    await hits.first().focus();
+    await expect(hits.first()).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(hits.nth(1)).toBeFocused();
+  });
+});
+
+test.describe('pie & donut chart (ME.pie)', () => {
+  test('garden telemetry renders donut chart with slices, detached spokes, legend, and table', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    const p = page.locator('#ch-pie');
+    await expect(p.locator('.pie-slice')).toHaveCount(4);
+    await expect(p.locator('.pie-spoke')).toHaveCount(4);
+    await expect(p.locator('.me-legend button')).toHaveCount(4);
+    await expect(p.locator('table.me-sr tbody tr')).toHaveCount(4);
+    const bad = await page.evaluate(() => /NaN|undefined/.test(document.querySelector('#ch-pie').innerHTML));
+    expect(bad).toBe(false);
+  });
+  test('pie legend toggles slices, keyboard arrows rove across slices, and single/empty edge cases work', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    const p = page.locator('#ch-pie');
+    await p.locator('.me-legend button').nth(3).click();
+    await expect(p.locator('.pie-slice')).toHaveCount(3);
+    const slices = p.locator('.pie-slice');
+    await slices.first().focus();
+    await expect(slices.first()).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(slices.nth(1)).toBeFocused();
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="p-one"></div><div id="p-empty"></div>');
+      ME.pie(document.querySelector('#p-one'), [{ name: 'Only', value: 100, signal: 'ok' }]);
+      ME.pie(document.querySelector('#p-empty'), [], { empty: 'No slices' });
+    });
+    await expect(page.locator('#p-one .pie-slice')).toHaveCount(1);
+    await expect(page.locator('#p-one .pie-spoke')).toHaveCount(0);
+    await expect(page.locator('#p-empty .me-empty')).toContainText('No slices');
+  });
+});

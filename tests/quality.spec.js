@@ -47,14 +47,14 @@ test.describe('performance budget', () => {
       head.appendChild(preconnect2);
       const fontLink = document.createElement('link');
       fontLink.rel = 'stylesheet';
-      fontLink.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap';
+      fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Saira:wght@500;600;700&display=swap';
       head.appendChild(fontLink);
     });
     // Wait for fonts to load
     await page.waitForTimeout(2000);
     // Check that Google Fonts were loaded
     const fontsLoaded = await page.evaluate(() => {
-      return document.fonts.check('12px Jost') || document.fonts.check('12px Cormorant Garamond');
+      return document.fonts.check('12px Inter') || document.fonts.check('12px Saira');
     });
     expect(fontsLoaded).toBe(true);
   });

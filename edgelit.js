@@ -171,7 +171,290 @@ function chart(host, input, o = {}) {
   }
 }
 
-/* ---------------------------------------------------------------- popover */
+/* --------------------------------------------------------------- bar chart */
+/* series: [numbers] or [{name, data, signal, alt}] ; null values skipped.
+   opts: labels, unit, stacked, min, max, axis, nice, legend, legendToggle, table, caption, empty */
+function bars(host, input, o = {}) {
+  const series = Array.isArray(input) && input.length && input[0] !== null && typeof input[0] === 'object' && !Array.isArray(input[0]) ? input : [{ data: input }];
+  const all = series.flatMap(s => s.data).filter(Number.isFinite);
+  host.replaceChildren();
+  if (!all.length) { host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' }))); return; }
+
+  const hidden = new Set();
+  const body = el('div', { class: 'me-chart-body' });
+  const live = el('span', { class: 'me-sr', 'aria-live': 'polite' });
+  const n = Math.max(...series.map(s => s.data.length));
+
+  function draw() {
+    const active = series.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.has(i));
+    const vis = active.length ? active : [{ s: series[0], i: 0 }];
+    const W = 600, H = 160, pad = 8;
+    let mn = 0, mx = 0;
+    if (o.stacked) {
+      for (let i = 0; i < n; i++) {
+        let pos = 0, neg = 0;
+        for (const { s } of vis) { const v = s.data[i]; if (Number.isFinite(v)) { if (v >= 0) pos += v; else neg += v; } }
+        if (pos > mx) mx = pos; if (neg < mn) mn = neg;
+      }
+    } else {
+      for (const { s } of vis) for (const v of s.data) if (Number.isFinite(v)) { if (v > mx) mx = v; if (v < mn) mn = v; }
+    }
+    if (o.min != null) mn = o.min;
+    if (o.max != null) mx = o.max;
+    let step = null;
+    if (o.axis && o.min == null && o.max == null && o.nice !== false) ({ min: mn, max: mx, step } = niceScale(mn, mx));
+    if (mn === mx) { mn -= 1; mx += 1; }
+    if (o.axis && step === null) step = niceScale(mn, mx).step;
+    const sy = v => H - pad - (v - mn) / (mx - mn) * (H - 2 * pad);
+    const y0 = sy(Math.min(Math.max(0, mn), mx));
+    const f = x => +x.toFixed(1);
+    const ticks = []; if (step) for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) ticks.push(+v.toFixed(6)); else for (let k = 0; k <= 4; k++) ticks.push(mn + (mx - mn) * k / 4);
+
+    let svg = `<svg class="me-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="group" aria-label="${esc(o.caption || 'Bar chart')}">`;
+    svg += ticks.map(v => `<line class="grid" x1="0" x2="${W}" y1="${f(sy(v))}" y2="${f(sy(v))}"/>`).join('');
+    svg += `<line class="axis" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"/>`;
+    if (mn < 0) svg += `<line class="zero" x1="0" x2="${W}" y1="${f(y0)}" y2="${f(y0)}"/>`;
+
+    const slot = (W - 2 * pad) / n;
+    const gap = Math.min(10, slot * 0.22);
+    const defs = vis.map(({ s, i: si }) => {
+      const gp = nid('me-bp'), gn = nid('me-bn');
+      const attrs = (s.signal ? ` data-signal="${s.signal}"` : '') + (s.alt ? ' data-alt' : '');
+      return { gp, gn, attrs, s, si };
+    });
+    svg += '<defs>' + defs.map(d =>
+      `<linearGradient id="${d.gp}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sig);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--sig);stop-opacity:.04"/></linearGradient>` +
+      `<linearGradient id="${d.gn}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--sig);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--sig);stop-opacity:.04"/></linearGradient>`
+    ).join('') + '</defs>';
+
+    for (let i = 0; i < n; i++) {
+      const xStart = pad + i * slot + gap / 2, bw = Math.max(4, slot - gap);
+      const tip = (o.labels ? o.labels[i] + ': ' : '') + vis.map(({ s }) => (vis.length > 1 && s.name ? s.name + ' ' : '') + (Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')).join(' · ');
+      svg += `<g class="col" data-i="${i}">`;
+      if (o.stacked) {
+        let posAcc = 0, negAcc = 0;
+        for (const d of defs) {
+          const v = d.s.data[i]; if (!Number.isFinite(v) || v === 0) continue;
+          const neg = v < 0;
+          const from = neg ? negAcc : posAcc, to = from + v;
+          if (neg) negAcc = to; else posAcc = to;
+          const yTop = Math.min(sy(from), sy(to)), h = Math.max(1, Math.abs(sy(to) - sy(from)));
+          const capY = neg ? yTop + h - 2 : yTop;
+          svg += `<g${d.attrs}${neg ? ' data-neg' : ''}><rect class="bar-fill" fill="url(#${neg ? d.gn : d.gp})" x="${f(xStart)}" y="${f(yTop)}" width="${f(bw)}" height="${f(h)}"/><rect class="bar-cap" x="${f(xStart)}" y="${f(capY)}" width="${f(bw)}" height="2"/></g>`;
+        }
+      } else {
+        const subGap = defs.length > 1 ? 3 : 0;
+        const sw = Math.max(3, (bw - subGap * (defs.length - 1)) / defs.length);
+        defs.forEach((d, k) => {
+          const v = d.s.data[i]; if (!Number.isFinite(v) || v === 0) return;
+          const neg = v < 0, x = xStart + k * (sw + subGap);
+          const yTop = Math.min(y0, sy(v)), h = Math.max(1, Math.abs(sy(v) - y0));
+          const capY = neg ? yTop + h - 2 : yTop;
+          svg += `<g${d.attrs}${neg ? ' data-neg' : ''}><rect class="bar-fill" fill="url(#${neg ? d.gn : d.gp})" x="${f(x)}" y="${f(yTop)}" width="${f(sw)}" height="${f(h)}"/><rect class="bar-cap" x="${f(x)}" y="${f(capY)}" width="${f(sw)}" height="2"/></g>`;
+        });
+      }
+      svg += `<rect class="hit" tabindex="${i === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-i="${i}" x="${f(pad + i * slot)}" y="0" width="${f(slot)}" height="${H}"><title>${esc(tip)}</title></rect></g>`;
+    }
+    svg += '</svg>';
+
+    body.innerHTML = svg;
+    if (o.axis) {
+      const yAxis = el('div', { class: 'me-chart-y', 'aria-hidden': 'true' });
+      ticks.forEach(v => { const sp = el('span', { text: fmt(v) }); sp.style.top = f(sy(v)) + 'px'; yAxis.append(sp); });
+      body.prepend(yAxis);
+    }
+    const hits = $$('rect.hit', body);
+    hits.forEach((hit, i) => {
+      hit.addEventListener('focus', () => { hits.forEach(h => h.setAttribute('tabindex', h === hit ? '0' : '-1')); live.textContent = hit.getAttribute('aria-label') || ''; });
+      hit.addEventListener('keydown', e => {
+        const idx = { ArrowRight: Math.min(hits.length - 1, i + 1), ArrowLeft: Math.max(0, i - 1), Home: 0, End: hits.length - 1 }[e.key];
+        if (idx !== undefined && idx !== i) { e.preventDefault(); hits[idx].focus(); }
+      });
+    });
+  }
+
+  host.setAttribute('role', 'group');
+  draw();
+  host.append(body, live);
+  host.toggleAttribute('data-y', !!o.axis);
+  if (o.labels) {
+    const idx = n <= 12 ? [...Array(n).keys()] : [...Array(6).keys()].map(k => Math.round(k * (n - 1) / 5));
+    host.append(el('div', { class: 'me-chart-x', 'aria-hidden': 'true' }, ...idx.map(i => el('span', { text: o.labels[i] }))));
+  }
+  if (o.legend !== false && series.length > 1) {
+    const ul = el('ul', { class: 'me-legend' });
+    series.forEach((s, si) => {
+      const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
+      if (o.legendToggle === false) { li.textContent = s.name || ''; }
+      else {
+        const b = el('button', { type: 'button', 'aria-pressed': 'true', text: s.name || `Series ${si + 1}` });
+        b.addEventListener('click', () => {
+          if (!hidden.has(si) && series.length - hidden.size <= 1) return;
+          hidden.has(si) ? hidden.delete(si) : hidden.add(si);
+          b.setAttribute('aria-pressed', String(!hidden.has(si)));
+          li.toggleAttribute('data-off', hidden.has(si));
+          draw();
+          fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
+        });
+        li.append(b);
+      }
+      ul.append(li);
+    });
+    host.append(ul);
+  }
+  if (o.table) {
+    const t = el('table', { class: 'me-sr' }, el('caption', { text: o.caption || 'Bar chart data' }));
+    t.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Category' }), ...series.map((s, i) => el('th', { scope: 'col', text: s.name || 'Value ' + (i + 1) })))));
+    const tb = el('tbody'); for (let i = 0; i < n; i++) tb.append(el('tr', {}, el('th', { scope: 'row', text: o.labels ? o.labels[i] : String(i + 1) }), ...series.map(s => el('td', { text: Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data' }))));
+    t.append(tb); host.append(t);
+  }
+}
+
+/* --------------------------------------------------------------- pie chart */
+/* slices: [{name, value, signal, alt}] ; opts: { donut, unit, legend, legendToggle, table, caption, empty }
+   Data-viz exception to Rule Zero: statistical pie/donut charts use EdgeLit's edge-lit vocabulary —
+   a framed outer hairline, detached radial spokes between slices, a 2px lit outer arc, and an inward-fading wash. */
+function pie(host, input, o = {}) {
+  const slices = (Array.isArray(input) ? input : []).filter(s => s && Number.isFinite(s.value) && s.value > 0);
+  host.replaceChildren();
+  if (!slices.length) { host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' }))); return; }
+
+  const hidden = new Set();
+  const body = el('div', { class: 'me-pie-body' });
+  const live = el('span', { class: 'me-sr', 'aria-live': 'polite' });
+  const readout = el('div', { class: 'me-pie-readout' });
+
+  function draw() {
+    const active = slices.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.has(i));
+    const vis = active.length ? active : [{ s: slices[0], i: 0 }];
+    const total = vis.reduce((sum, { s }) => sum + s.value, 0);
+    const cx = 100, cy = 100, R = 88, r = o.donut ? 52 : 0;
+    const f = x => +x.toFixed(2);
+    const pt = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+
+    let svg = `<svg class="me-pie-svg" viewBox="0 0 200 200" role="group" aria-label="${esc(o.caption || 'Pie chart')}">`;
+    svg += `<circle class="pie-frame" cx="${cx}" cy="${cy}" r="${R}"/>`;
+    if (r) svg += `<circle class="pie-frame" cx="${cx}" cy="${cy}" r="${r}"/>`;
+
+    let angle = -Math.PI / 2;
+    const spokes = [];
+    vis.forEach(({ s }, k) => {
+      const share = s.value / total, pct = +(share * 100).toFixed(1), sweep = share * Math.PI * 2;
+      const a0 = angle, a1 = angle + sweep, mid = (a0 + a1) / 2; angle = a1;
+      const tip = `${s.name || `Slice ${k + 1}`}: ${full(s.value)}${o.unit || ''} (${pct}%)`;
+      const attrs = (s.signal ? ` data-signal="${s.signal}"` : '') + (s.alt ? ' data-alt' : '');
+      const fullCircle = vis.length === 1 || share >= 0.9999;
+      const px = fullCircle ? 0 : f(Math.cos(mid) * 6), py = fullCircle ? 0 : f(Math.sin(mid) * 6);
+      let fillPath, arcPath;
+      if (fullCircle) {
+        const [x0, y0] = pt(R, a0), [xm, ym] = pt(R, a0 + Math.PI);
+        if (r) {
+          const [ix0, iy0] = pt(r, a0), [ixm, iym] = pt(r, a0 + Math.PI);
+          fillPath = `M${f(x0)},${f(y0)}A${R},${R} 0 1,1 ${f(xm)},${f(ym)}A${R},${R} 0 1,1 ${f(x0)},${f(y0)}M${f(ix0)},${f(iy0)}A${r},${r} 0 1,0 ${f(ixm)},${f(iym)}A${r},${r} 0 1,0 ${f(ix0)},${f(iy0)}Z`;
+        } else {
+          fillPath = `M${f(x0)},${f(y0)}A${R},${R} 0 1,1 ${f(xm)},${f(ym)}A${R},${R} 0 1,1 ${f(x0)},${f(y0)}Z`;
+        }
+        arcPath = `M${f(x0)},${f(y0)}A${R},${R} 0 1,1 ${f(xm)},${f(ym)}A${R},${R} 0 1,1 ${f(x0)},${f(y0)}`;
+      } else {
+        const large = sweep > Math.PI ? 1 : 0;
+        const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1);
+        if (r) {
+          const [ix0, iy0] = pt(r, a0), [ix1, iy1] = pt(r, a1);
+          fillPath = `M${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}L${f(ix1)},${f(iy1)}A${r},${r} 0 ${large},0 ${f(ix0)},${f(iy0)}Z`;
+        } else {
+          fillPath = `M${cx},${cy}L${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}Z`;
+        }
+        arcPath = `M${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}`;
+        spokes.push(a0);
+      }
+      svg += `<g class="pie-slice"${attrs} style="--px:${px}px;--py:${py}px" tabindex="${k === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-pct="${pct}" data-label="${esc(s.name || '')}" data-val="${esc(full(s.value) + (o.unit || ''))}">` +
+        `<title>${esc(tip)}</title>` +
+        `<path class="pie-fill" d="${fillPath}"/>` +
+        `<path class="pie-arc" d="${arcPath}"/>` +
+        `<path class="pie-edge" d="${fillPath}"/>` +
+        `</g>`;
+    });
+
+    // Detached radial spokes between slices (EdgeLit rule 2: dividers never touch the outer frame)
+    for (const a of spokes) {
+      const [sx0, sy0] = pt(r ? r + 5 : 10, a), [sx1, sy1] = pt(R - 5, a);
+      svg += `<line class="pie-spoke" x1="${f(sx0)}" y1="${f(sy0)}" x2="${f(sx1)}" y2="${f(sy1)}"/>`;
+    }
+    if (o.donut) {
+      svg += `<text class="pie-center-val" x="${cx}" y="${cy - 2}" text-anchor="middle">${esc(fmt(total) + (o.unit || ''))}</text>`;
+      svg += `<text class="pie-center-lbl" x="${cx}" y="${cy + 14}" text-anchor="middle">TOTAL</text>`;
+    }
+    svg += '</svg>';
+
+    body.innerHTML = svg;
+    const items = $$('.pie-slice', body);
+    const show = sl => {
+      const txt = `${sl.dataset.label} · ${sl.dataset.val} (${sl.dataset.pct}%)`;
+      readout.textContent = txt;
+      live.textContent = txt;
+      if (o.donut) {
+        const cv = $('.pie-center-val', body), cl = $('.pie-center-lbl', body);
+        if (cv && cl) { cv.textContent = sl.dataset.pct + '%'; cl.textContent = sl.dataset.label.toUpperCase().slice(0, 12); }
+      }
+    };
+    const reset = () => {
+      readout.textContent = `Total · ${full(total)}${o.unit || ''}`;
+      if (o.donut) {
+        const cv = $('.pie-center-val', body), cl = $('.pie-center-lbl', body);
+        if (cv && cl) { cv.textContent = fmt(total) + (o.unit || ''); cl.textContent = 'TOTAL'; }
+      }
+    };
+    reset();
+    items.forEach((sl, i) => {
+      sl.addEventListener('mouseenter', () => show(sl));
+      sl.addEventListener('mouseleave', reset);
+      sl.addEventListener('focus', () => { items.forEach(x => x.setAttribute('tabindex', x === sl ? '0' : '-1')); show(sl); });
+      sl.addEventListener('blur', reset);
+      sl.addEventListener('keydown', e => {
+        const idx = { ArrowRight: (i + 1) % items.length, ArrowLeft: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+        if (idx !== undefined && idx !== i) { e.preventDefault(); items[idx].focus(); }
+      });
+    });
+  }
+
+  host.classList.add('me-pie');
+  host.setAttribute('role', 'group');
+  draw();
+  const side = el('div', { class: 'me-pie-side' }, readout);
+  if (o.legend !== false) {
+    const totalAll = slices.reduce((sum, s) => sum + s.value, 0);
+    const ul = el('ul', { class: 'me-legend' });
+    slices.forEach((s, si) => {
+      const pct = +(s.value / totalAll * 100).toFixed(1);
+      const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
+      const label = `${s.name || `Slice ${si + 1}`} (${pct}%)`;
+      if (o.legendToggle === false) { li.textContent = label; }
+      else {
+        const b = el('button', { type: 'button', 'aria-pressed': 'true', text: label });
+        b.addEventListener('click', () => {
+          if (!hidden.has(si) && slices.length - hidden.size <= 1) return;
+          hidden.has(si) ? hidden.delete(si) : hidden.add(si);
+          b.setAttribute('aria-pressed', String(!hidden.has(si)));
+          li.toggleAttribute('data-off', hidden.has(si));
+          draw();
+          fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
+        });
+        li.append(b);
+      }
+      ul.append(li);
+    });
+    side.append(ul);
+  }
+  host.append(body, side, live);
+  if (o.table) {
+    const totalAll = slices.reduce((sum, s) => sum + s.value, 0);
+    const t = el('table', { class: 'me-sr' }, el('caption', { text: o.caption || 'Pie chart data' }));
+    t.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Slice' }), el('th', { scope: 'col', text: 'Value' }), el('th', { scope: 'col', text: 'Share' }))));
+    const tb = el('tbody');
+    slices.forEach(s => tb.append(el('tr', {}, el('th', { scope: 'row', text: s.name || '' }), el('td', { text: full(s.value) + (o.unit || '') }), el('td', { text: +(s.value / totalAll * 100).toFixed(1) + '%' }))));
+    t.append(tb); host.append(t);
+  }
+}
 function popover(pop, anchor, { sameWidth = false } = {}) {
   const vv = window.visualViewport;
   const place = () => {
@@ -881,6 +1164,6 @@ function init() {
   }));
   $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme.get())));
 }
-window.ME = { nextKey, prevKey, icon, chart, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, table, validate, theme, init };
+window.ME = { nextKey, prevKey, icon, chart, bars, pie, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, table, validate, theme, init };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

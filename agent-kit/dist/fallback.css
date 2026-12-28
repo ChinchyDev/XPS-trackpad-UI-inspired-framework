@@ -93,6 +93,18 @@
     .me-chart-svg .hit:is(:hover, :focus-visible) {
       fill: rgb(var(--accent-rgb) / 7%);
     }
+    .me-pie-svg .pie-fill {
+      fill: rgb(var(--sig-rgb) / 68%);
+    }
+    [data-theme="light"] .me-pie-svg .pie-fill, [data-theme="paper"] .me-pie-svg .pie-fill, [data-theme="contrast"] .me-pie-svg .pie-fill {
+      fill: rgb(var(--sig-rgb) / 82%);
+    }
+    .me-pie-svg .pie-slice:is(:hover, :focus-visible) .pie-fill {
+      fill: rgb(var(--sig-rgb) / 76%);
+    }
+    [data-theme="light"] .me-pie-svg .pie-slice:is(:hover, :focus-visible) .pie-fill, [data-theme="paper"] .me-pie-svg .pie-slice:is(:hover, :focus-visible) .pie-fill, [data-theme="contrast"] .me-pie-svg .pie-slice:is(:hover, :focus-visible) .pie-fill {
+      fill: rgb(var(--sig-rgb) / 88%);
+    }
     .me-tag {
       background: rgb(var(--sig-rgb) / 9%);
     }

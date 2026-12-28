@@ -66,7 +66,7 @@ These are decided, tested in CI, and non-negotiable. Numbers match the repo's ru
 10. **Badges:** only a *status* gets a fill (`.me-badge--fill`: solid block, reversed text). Roles, counts, due dates are plain unboxed text with no brackets and no tint (unless it is a warning). Status beacons are a **vertical light-bar, never a dot**.
 11. **Signal colours are fixed:** red = critical, amber = warning, green = ok, sky blue = notice. **No other hues** exist in the system besides the accent. No purple gradients, no rainbow charts.
 12. **Light placement vocabulary:** buttons light the **top**; fields light the **sides** (ticks); switches **trail**; tabs and rails per rule 3; alerts the **full perimeter**; the notch the **bottom**.
-13. **Radius is capped at 4px.** Tokens: none 0 (dividers, cells, tabs, anything touching a neighbour), micro 2 (inputs, checkboxes, kbd), soft 3 (buttons, segmented, panels), float 4 (modals, menus, tooltips, notch, alerts). Nested radius = outer minus gap.
+13. **Radius is capped at 4px.** Tokens: none 0 (dividers, cells, tabs, anything touching a neighbour), micro 2 (inputs, checkboxes, kbd), soft 3 (buttons, segmented, panels), float 4 (modals, menus, tooltips, notch, alerts). Nested radius = outer minus gap. *(Statistical data-viz exception: `ME.pie` renders circular pie/donut charts with EdgeLit's framed hairline, detached radial spokes, and 2px lit outer arcs.)*
 14. **No shadows on overlays.** Separation = raised surface + frame + blur scrim.
 15. **Icons:** 16px grid, 1.25 stroke, square caps, mitre joins, straight segments only (no circles, no arcs, no curves), exactly one lit segment each. Never coloured icons; they inherit text colour and the lit segment takes the accent.
 16. **Accessibility is part of the look** (section 9). WCAG 2.2 AA is the floor, not a stretch goal.
@@ -383,6 +383,8 @@ Or use `<me-dialog label="Add bed" lit="t r l">…fields…<span slot="footer"><
 | Call | Does |
 |---|---|
 | `ME.chart(host, series, opts)` | line / area / step / multi-series / sparkline, accessible |
+| `ME.bars(host, series, opts)` | bar / stacked / negative / grouped bar charts with zero baseline & toggleable legend |
+| `ME.pie(host, slices, opts)` | statistical pie / donut chart (Rule Zero data-viz exception) with detached spokes, 2px lit outer arcs & toggleable legend |
 | `ME.datepicker(input, {time,min,max})` | calendar popover, keyboard navigable, ISO value |
 | `ME.combobox(input, {options,multi,custom,onChange})` | autocomplete, multi-select, tag input |
 | `ME.palette(dialog, opts)` | Ctrl/Cmd+K command palette |
