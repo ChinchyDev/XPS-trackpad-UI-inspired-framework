@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Form — EdgeLit Template</title>
+  <link rel="stylesheet" href="../edgelit.css">
+  <style>
+    .form-shell { max-width: 560px; margin: 0 auto; padding: var(--space-8) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
+    .form-head { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-4); border-bottom: 1px solid var(--stroke-divider); }
+    .form-sub { color: var(--color-text-muted); font-size: var(--text-md); }
+    .form-body { padding: var(--space-6); }
+    .form-stack { display: flex; flex-direction: column; gap: var(--space-4); max-width: 440px; }
+    .form-actions { display: flex; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--stroke-divider); }
+  </style>
+</head>
+<body class="me">
+  <main class="form-shell">
+    <header class="form-head">
+      <span class="me-label">Project Setup</span>
+      <h1 class="me-title">Create Deployment Target</h1>
+      <p class="form-sub">Configure a single environment target. All required fields validate inline before submission.</p>
+    </header>
+
+    <section class="me-panel form-body" aria-label="Deployment target form">
+      <form id="target-form" class="form-stack" novalidate>
+        <div class="me-field">
+          <label class="me-label" for="f-name">Target name</label>
+          <div class="me-anchor">
+            <input id="f-name" name="name" type="text" placeholder="eu-west-prod">
+          </div>
+          <span class="me-hint">Lowercase letters, numbers, and hyphens only</span>
+          <span class="me-error-msg"></span>
+        </div>
+
+        <div class="me-field">
+          <label class="me-label" for="f-owner">Owner email</label>
+          <div class="me-anchor">
+            <input id="f-owner" name="owner" type="email" placeholder="ops@company.com">
+          </div>
+          <span class="me-hint">Receives deployment alerts and expiry notices</span>
+          <span class="me-error-msg"></span>
+        </div>
+
+        <div class="me-field">
+          <label class="me-label" for="f-region">Region</label>
+          <div class="me-anchor">
+            <select id="f-region" name="region">
+              <option value="eu-west-1">Europe West (Dublin)</option>
+              <option value="eu-central-1">Europe Central (Frankfurt)</option>
+              <option value="us-east-1">US East (Virginia)</option>
+              <option value="af-south-1">Africa South (Cape Town)</option>
+            </select>
+            <span class="me-select-caret" aria-hidden="true"></span>
+          </div>
+          <span class="me-hint">Choose the region closest to your primary users</span>
+        </div>
+
+        <div class="me-field">
+          <label class="me-label" for="f-date">Target launch date</label>
+          <div class="me-anchor">
+            <input id="f-date" name="launchDate" type="text" placeholder="YYYY-MM-DD">
+          </div>
+          <span class="me-hint">Pick a date or enter ISO format (YYYY-MM-DD)</span>
+          <span class="me-error-msg"></span>
+        </div>
+
+        <div class="me-field">
+          <label class="me-label" for="f-notes">Release notes</label>
+          <div class="me-anchor">
+            <textarea id="f-notes" name="notes" placeholder="Optional rollout context for operators"></textarea>
+          </div>
+          <span class="me-hint">Stored in the deployment audit log</span>
+        </div>
+
+        <div class="form-actions">
+          <button type="reset" class="me-btn me-btn--ghost">Reset</button>
+          <button type="submit" class="me-btn me-btn--primary">Create target</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div class="me-toasts" id="toasts" aria-live="polite"></div>
+  <script src="../edgelit-icons.js"></script>
+  <script src="../edgelit.js"></script>
+  <script>
+    ME.datepicker(document.getElementById('f-date'));
+    const form = document.getElementById('target-form');
+    const validator = ME.validate.form(form, {
+      name: { required: true, pattern: '^[a-z0-9-]+$', messages: { required: 'Enter a target name', pattern: 'Use lowercase letters, numbers, and hyphens only' } },
+      owner: { required: true, pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$', messages: { required: 'Enter an owner email', pattern: 'Enter a valid email such as ops@company.com' } },
+      launchDate: { required: true, pattern: '^\\d{4}-\\d{2}-\\d{2}$', messages: { required: 'Choose or enter a launch date', pattern: 'Use YYYY-MM-DD format (e.g. 2027-01-15)' } }
+    });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!validator.check()) return;
+      ME.toast('Target "' + form.elements.name.value + '" created', { signal: 'ok', host: document.getElementById('toasts') });
+    });
+  </script>
+</body>
+</html>

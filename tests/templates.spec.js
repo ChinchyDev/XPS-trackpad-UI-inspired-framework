@@ -100,3 +100,28 @@ for (const file of htmlTemplates) {
     await auditTemplate(page, file);
   });
 }
+
+test.describe('template interactions: sign-in & form', () => {
+  test('sign-in.html validates empty fields, toggles password visibility, and accepts valid credentials', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/sign-in.html'));
+    await page.click('button[type="submit"]');
+    await expect(page.locator('#auth-email')).toHaveAttribute('aria-invalid', 'true');
+    await page.click('#toggle-pass');
+    await expect(page.locator('#auth-pass')).toHaveAttribute('type', 'text');
+    await page.fill('#auth-email', 'alex@northstar.io');
+    await page.fill('#auth-pass', 'correcthorse');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('#toasts .me-alert')).toContainText('alex@northstar.io');
+  });
+
+  test('form.html validates inline with fix guidance and submits cleanly', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/form.html'));
+    await page.click('button[type="submit"]');
+    await expect(page.locator('#f-name')).toHaveAttribute('aria-invalid', 'true');
+    await page.fill('#f-name', 'eu-west-prod');
+    await page.fill('#f-owner', 'ops@northstar.io');
+    await page.fill('#f-date', '2027-01-15');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('#toasts .me-alert')).toContainText('eu-west-prod');
+  });
+});
