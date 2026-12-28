@@ -1037,6 +1037,23 @@ function init() {
     const b = e.target.closest('[data-theme-value]'); if (b) theme.set(b.dataset.themeValue);
   }));
   $$('[data-theme-group] [data-theme-value]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme.get())));
+  $$('[data-side-toggle]').forEach(b => {
+    if (b._meSide) return; b._meSide = 1;
+    const shell = b.closest('.me-shell'), side = shell?.querySelector('.me-side') || $('.me-side');
+    if (!side) return;
+    const close = () => { shell?.removeAttribute('data-side-open'); b.setAttribute('aria-expanded', 'false'); b.focus(); };
+    b.addEventListener('click', () => {
+      const w = shell ? shell.clientWidth : innerWidth;
+      if (shell && w < 680) { const on = shell.toggleAttribute('data-side-open'); b.setAttribute('aria-expanded', String(on)); if (on) side.querySelector('button, a')?.focus(); }
+      else if (shell && w < 1080) { const on = side.toggleAttribute('data-open'); b.setAttribute('aria-expanded', String(on)); }
+      else { const min = side.toggleAttribute('data-min'); b.setAttribute('aria-expanded', String(!min)); }
+    });
+    if (shell && !shell._meSide) {
+      shell._meSide = 1;
+      shell.addEventListener('click', e => { if (e.target === shell && shell.hasAttribute('data-side-open')) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && shell.hasAttribute('data-side-open')) close(); });
+    }
+  });
 }
 window.ME = { nextKey, prevKey, icon, chart, bars, pie, fmt, combobox, datepicker, palette, upload, tabsOverflow, tree, toolbar, wizard, split, scroll, toast, table, validate, theme, init };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

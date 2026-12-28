@@ -15,5 +15,7 @@ module.exports = defineConfig({
     { name: 'firefox', use: { browserName: 'firefox', viewport: { width: 1300, height: 820 } }, grepInvert: /@responsive/, testIgnore: /visual\.spec/ },
     { name: 'webkit', use: { browserName: 'webkit', viewport: { width: 1300, height: 820 } }, grepInvert: /@responsive/, testIgnore: /visual\.spec/ },
     { name: 'phone', use: { viewport: { width: 390, height: 800 }, hasTouch: true }, grep: /@responsive/ },
+    { name: 'tablet', use: { viewport: { width: 768, height: 1024 }, hasTouch: true }, grep: /@responsive/ },
+    { name: 'split', use: { viewport: { width: 800, height: 720 } }, grep: /@responsive/ },
   ],
 });

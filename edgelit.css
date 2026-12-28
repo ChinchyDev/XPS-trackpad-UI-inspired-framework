@@ -868,6 +868,26 @@
 
   /* ---------- 12. RESPONSIVE: container queries, not viewport media queries ---------- */
   /* A component answers to the room it is given, so the same grid, nav or dialog behaves the same in a sidebar, a panel or a phone. */
+  .me-shell { container: me-shell / inline-size; display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 100dvh; position: relative; }
+  .me-shell-main { min-width: 0; display: flex; flex-direction: column; }
+  .me-shell > .me-side { position: sticky; top: 0; height: 100dvh; overflow-y: auto; border-inline-end: 1px solid var(--stroke-divider); }
+  @container me-shell (min-width: 680px) and (max-width: 1079px) {
+    .me-side:not([data-open]) { width: 64px; min-width: 64px; align-items: stretch; padding-inline: var(--space-3); }
+    .me-side:not([data-open]) .me-side-set > .me-label { display: none; }
+    .me-side:not([data-open]) .me-rail > button { justify-content: center; padding: 0; }
+    .me-side:not([data-open]) .me-rail > button > .me-side-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .me-side:not([data-open]) .me-rail > button:is(:hover, :focus-visible) > .me-side-txt { width: auto; height: auto; overflow: visible; clip-path: none; position: absolute; inset-inline-start: calc(100% + 12px); top: 50%; transform: translateY(-50%); flex: none; z-index: var(--z-tip);
+      padding: 4px 12px; white-space: nowrap; background: var(--color-overlay); border: 1px solid var(--stroke-divider-hover); border-radius: var(--radius-float); color: var(--color-text-primary); pointer-events: none; }
+    .me-side:not([data-open]) .me-rail > button > .me-badge { position: absolute; inset-inline-end: 4px; top: 26%; bottom: 26%; width: 2px; height: auto; padding: 0; overflow: hidden; font-size: 0; color: transparent; background: var(--color-text-muted); }
+    .me-side:not([data-open]) .me-rail > button > .me-badge[data-signal] { background: var(--sig); }
+  }
+  @container me-shell (max-width: 679px) {
+    .me-shell-main { grid-column: 1 / -1; }
+    .me-side { position: fixed; inset-block: 0; inset-inline-start: 0; width: min(260px, 84vw); min-width: 0; height: 100dvh; z-index: var(--z-modal); background: var(--color-overlay); border-inline-end: 1px solid var(--stroke-divider-hover);
+      transform: translateX(calc(-100% * var(--dir))); transition: transform .25s var(--ease); padding-top: max(var(--space-4), env(safe-area-inset-top)); padding-bottom: max(var(--space-4), env(safe-area-inset-bottom)); }
+  }
+  .me-shell[data-side-open] > .me-side { transform: translateX(0); }
+  .me-shell[data-side-open]::before { content: ""; position: fixed; inset: 0; z-index: calc(var(--z-modal) - 1); background: var(--scrim); backdrop-filter: var(--scrim-filter); }
   @container me-grid (max-width: 640px) { .me-grid > * { padding: var(--space-4); } }
   @container me-nav (max-width: 640px) { .me-tab { padding: var(--space-3) var(--space-4); } .me-nav > .me-tabs { flex-basis: 100%; } .me-nav-end { flex: 1 1 100%; margin-inline-start: 0; } }
   @container me-modal (max-width: 480px) { .me-modal-body { padding: var(--space-4); } }
