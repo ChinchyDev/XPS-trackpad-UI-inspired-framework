@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0 — 2026-12-29
+
+### Added
+- **`<me-bars>` and `<me-pie>` Web Components** in `edgelit-elements.js`: declarative light-DOM custom elements over `ME.bars` and `ME.pie` supporting both HTML attributes and JS properties (`.series` / `.slices`).
+- **Async upload progress & retry in `ME.upload`:** Optional `onUpload(file, { setProgress, signal })` callback with inline `.me-meter` progress bar, abort on remove/clear, `Uploaded` / `Failed` status badges, and one-click Retry.
+- **Lit scrollbar on combobox listboxes & trees + sticky table `scroll-padding`:** Combobox listboxes automatically wrap in `ME.scroll` (opt-out via `scroll: false`), `ME.tree` supports `scroll: true`, and `.me-table-wrap` sets `scroll-padding-top: 42px` so keyboard focus is never obscured by sticky `<thead>` headers.
+
+### Changed
+- Refreshed desktop & phone visual regression baselines for the Studio (`Inter` + `Saira` + `JetBrains Mono`) default font pairing.
+
 ## 3.0.0 — 2026-12-28
 
 ### Added

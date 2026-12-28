@@ -1,23 +1,4 @@
-/* ==========================================================================
-   edgelit.js : optional behaviour for the components CSS cannot do alone.
-   No dependencies, no build step. Everything hangs off window.ME.
-     ME.chart(host, series, opts)     line / area / step / multi-series / sparkline
-     ME.combobox(input, opts)         autocomplete, multi-select, tag input
-     ME.datepicker(input, opts)       date (and optional time) picker
-     ME.palette(dialog, opts)         command palette (Ctrl/Cmd+K)
-     ME.upload(root, opts)            file upload (drop zone + list)
-     ME.tabsOverflow(el)              fades the clipped side of a scrolled tab strip
-     ME.tree(root, nodes, opts)       tree view
-     ME.toolbar(el)                   roving-tabindex toolbar
-     ME.wizard(root, opts)            stepper / wizard
-     ME.icon(name, size)              <svg> markup for a sprite icon
-     ME.scroll(el, opts)              lit thumb + edge lights on a scroller (or data-me-scroll)
-     ME.split(el, opts)               split footer with a neutral state (click the chosen side again, or Esc, to undo)
-     ME.toast(msg, opts)              notch notification, one at a time; opts {signal, action, ms}
-     ME.table(table, opts)            sortable th[data-sort] + data-filter input on a .me-table
-     ME.validate(input, rules)        .me-field err state; ME.validate.form(form, schema) checks all + focuses first invalid
-     ME.theme                        data-theme="dark"|"light"|preset: get/set/toggle/apply + [data-theme-toggle] / [data-theme-group]
-   ========================================================================== */
+/* edgelit.js — optional zero-dependency behaviour for EdgeLit (window.ME). */
 (() => {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -26,11 +7,9 @@ let uid = 0; const nid = p => `${p}-${++uid}`;
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); }
-  e.append(...kids); return e;
+  e.append(...kids.filter(k => k != null && k !== false)); return e;
 }
-/* icon markup from the sprite (load edgelit-icons.js first). size: 'sm' | 'lg' | 'xl'; flip: mirror in RTL (for direction-bearing glyphs such as chevrons) */
 const icon = (name, size, flip) => `<svg class="me-ico${size ? ' me-ico--' + size : ''}" aria-hidden="true" focusable="false"${flip ? ' data-flip' : ''}><use href="#i-${name}"/></svg>`;
-/* Horizontal arrow keys follow the reading direction: in RTL, ArrowLeft means "next". */
 const isRtl = t => getComputedStyle(t).direction === 'rtl';
 const nextKey = e => isRtl(e.currentTarget || e.target) ? 'ArrowLeft' : 'ArrowRight';
 const prevKey = e => isRtl(e.currentTarget || e.target) ? 'ArrowRight' : 'ArrowLeft';
@@ -55,33 +34,87 @@ function niceScale(mn, mx, ticks = 4) {
 }
 
 /* ------------------------------------------------------------------ chart */
-/* series: [numbers] or [{name, data, signal, alt, area, step}] ; null values leave a gap.
-   opts: labels, unit, min, max, axis, step, area, spark, legend, table, caption, empty */
+const normSeries = input => Array.isArray(input) && input.length && input[0] !== null && typeof input[0] === 'object' && !Array.isArray(input[0]) ? input : [{ data: input }];
+const chartEmpty = (host, o) => host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' })));
+function chartTicks(mn, mx, step) {
+  const t = [];
+  if (step) for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) t.push(+v.toFixed(6));
+  else for (let k = 0; k <= 4; k++) t.push(mn + (mx - mn) * k / 4);
+  return t;
+}
+function chartYAxis(body, ticks, sy, f) {
+  const y = el('div', { class: 'me-chart-y', 'aria-hidden': 'true' });
+  ticks.forEach(v => { const sp = el('span', { text: fmt(v) }); sp.style.top = f(sy(v)) + 'px'; y.append(sp); });
+  body.prepend(y);
+}
+function chartXAxis(host, labels, n) {
+  const idx = n <= 12 ? [...Array(n).keys()] : [...Array(6).keys()].map(k => Math.round(k * (n - 1) / 5));
+  host.append(el('div', { class: 'me-chart-x', 'aria-hidden': 'true' }, ...idx.map(i => el('span', { text: labels[i] }))));
+}
+function roving(els, onFocus, wrap) {
+  els.forEach((node, i) => {
+    node.addEventListener('focus', () => { els.forEach(x => x.setAttribute('tabindex', x === node ? '0' : '-1')); onFocus?.(node); });
+    node.addEventListener('keydown', e => {
+      const m = els.length;
+      const idx = { ArrowRight: wrap ? (i + 1) % m : Math.min(m - 1, i + 1), ArrowLeft: wrap ? (i - 1 + m) % m : Math.max(0, i - 1), Home: 0, End: m - 1 }[e.key];
+      if (idx !== undefined && idx !== i) { e.preventDefault(); els[idx].focus(); }
+    });
+  });
+}
+function chartLegend(parent, host, items, hidden, draw, o, labelFn) {
+  const ul = el('ul', { class: 'me-legend' });
+  items.forEach((s, si) => {
+    const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
+    const text = labelFn(s, si);
+    if (o.legendToggle === false) { li.textContent = text; }
+    else {
+      const b = el('button', { type: 'button', 'aria-pressed': 'true', text });
+      b.addEventListener('click', () => {
+        if (!hidden.has(si) && items.length - hidden.size <= 1) return;
+        hidden.has(si) ? hidden.delete(si) : hidden.add(si);
+        b.setAttribute('aria-pressed', String(!hidden.has(si)));
+        li.toggleAttribute('data-off', hidden.has(si));
+        draw();
+        fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
+      });
+      li.append(b);
+    }
+    ul.append(li);
+  });
+  parent.append(ul);
+}
+function chartTable(host, caption, headers, rows) {
+  const t = el('table', { class: 'me-sr' }, el('caption', { text: caption }));
+  t.append(el('thead', {}, el('tr', {}, ...headers.map(h => el('th', { scope: 'col', text: h })))));
+  const tb = el('tbody');
+  rows.forEach(([rh, ...cells]) => tb.append(el('tr', {}, el('th', { scope: 'row', text: rh }), ...cells.map(c => el('td', { text: c })))));
+  t.append(tb); host.append(t);
+}
+const pointTip = (vis, i, o) => (o.labels ? o.labels[i] + ': ' : '') + vis.map(({ s }) => (vis.length > 1 && s.name ? s.name + ' ' : '') + (Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')).join(' · ');
+
+/* series: [numbers] or [{name, data, signal, alt, area, step}]; null leaves a gap. */
 function chart(host, input, o = {}) {
-  const series = Array.isArray(input) && input.length && input[0] !== null && typeof input[0] === 'object' && !Array.isArray(input[0]) ? input : [{ data: input }];
+  const series = normSeries(input);
   const all = series.flatMap(s => s.data).filter(Number.isFinite);
   host.replaceChildren();
-  if (!all.length) { host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' }))); return; }
-  const hidden = new Set();
-  const body = el('div', { class: 'me-chart-body' });
+  if (!all.length) { chartEmpty(host, o); return; }
+  const hidden = new Set(), body = el('div', { class: 'me-chart-body' });
   const live = !o.spark ? el('span', { class: 'me-sr', 'aria-live': 'polite' }) : null;
-  let yAxis = null;
+  const n = Math.max(...series.map(s => s.data.length));
 
   function draw() {
     const active = series.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.has(i));
     const vis = active.length ? active : [{ s: series[0], i: 0 }];
     const allVis = vis.flatMap(({ s }) => s.data).filter(Number.isFinite);
-    const n = Math.max(...series.map(s => s.data.length));
     const W = 600, H = 160, pad = o.spark ? 2 : 8;
     let mn = o.min ?? Math.min(...allVis), mx = o.max ?? Math.max(...allVis), step = null;
     if (o.axis && o.min == null && o.max == null && o.nice !== false) ({ min: mn, max: mx, step } = niceScale(mn, mx));
     if (mn === mx) { mn -= 1; mx += 1; }
-    if (o.axis && step === null) step = niceScale(mn, mx).step;   /* explicit min/max: keep the range, but put ticks on round numbers */
+    if (o.axis && step === null) step = niceScale(mn, mx).step;
     const sx = i => n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1);
     const sy = v => H - pad - (v - mn) / (mx - mn) * (H - 2 * pad);
-    const base = sy(Math.min(Math.max(0, mn), mx));
-    const f = x => +x.toFixed(1);
-    const ticks = []; if (step) for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) ticks.push(+v.toFixed(6)); else for (let k = 0; k <= 4; k++) ticks.push(mn + (mx - mn) * k / 4);
+    const base = sy(Math.min(Math.max(0, mn), mx)), f = x => +x.toFixed(1);
+    const ticks = chartTicks(mn, mx, step);
 
     const svgAttrs = o.spark ? 'focusable="false" aria-hidden="true"' : `role="group" aria-label="${esc(o.caption || 'Chart')}"`;
     let svg = `<svg class="me-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" ${svgAttrs}>`;
@@ -105,84 +138,37 @@ function chart(host, input, o = {}) {
     });
     if (!o.spark) {
       for (let i = 0; i < n; i++) {
-        const tip = (o.labels ? o.labels[i] + ': ' : '') + vis.map(({ s }) => (vis.length > 1 && s.name ? s.name + ' ' : '') + (Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')).join(' · ');
+        const tip = pointTip(vis, i, o);
         svg += `<g class="col"><rect class="hit" tabindex="${i === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-i="${i}" x="${f(sx(i) - W / n / 2)}" y="0" width="${f(W / n)}" height="${H}"><title>${esc(tip)}</title></rect>`;
         vis.forEach(({ s }) => { if (Number.isFinite(s.data[i])) svg += `<rect class="pt"${s.signal ? ` data-signal="${s.signal}"` : ''}${s.alt ? ' data-alt' : ''} x="${f(sx(i) - 3)}" y="${f(sy(s.data[i]) - 3)}" width="6" height="6"/>`; });
         svg += '</g>';
       }
     }
-    svg += '</svg>';
-
-    body.innerHTML = svg;
-    if (o.axis && !o.spark) {
-      yAxis = el('div', { class: 'me-chart-y', 'aria-hidden': 'true' });
-      ticks.forEach(v => { const sp = el('span', { text: fmt(v) }); sp.style.top = f(sy(v)) + 'px'; yAxis.append(sp); });
-      body.prepend(yAxis);
-    }
-    if (!o.spark) {
-      const hits = $$('rect.hit', body);
-      hits.forEach((hit, i) => {
-        hit.addEventListener('focus', () => { hits.forEach(h => h.setAttribute('tabindex', h === hit ? '0' : '-1')); if (live) live.textContent = hit.getAttribute('aria-label') || ''; });
-        hit.addEventListener('keydown', e => {
-          const idx = { ArrowRight: Math.min(hits.length - 1, i + 1), ArrowLeft: Math.max(0, i - 1), Home: 0, End: hits.length - 1 }[e.key];
-          if (idx !== undefined && idx !== i) { e.preventDefault(); hits[idx].focus(); }
-        });
-      });
-    }
+    body.innerHTML = svg + '</svg>';
+    if (o.axis && !o.spark) chartYAxis(body, ticks, sy, f);
+    if (!o.spark) roving($$('rect.hit', body), h => { if (live) live.textContent = h.getAttribute('aria-label') || ''; });
   }
 
-  const n = Math.max(...series.map(s => s.data.length));
   if (!o.spark) host.setAttribute('role', 'group');
   draw();
   host.append(body);
   if (live) host.append(live);
   host.toggleAttribute('data-y', !!(o.axis && !o.spark));
-  if (o.labels && !o.spark) {
-    const idx = n <= 12 ? [...Array(n).keys()] : [...Array(6).keys()].map(k => Math.round(k * (n - 1) / 5));
-    host.append(el('div', { class: 'me-chart-x', 'aria-hidden': 'true' }, ...idx.map(i => el('span', { text: o.labels[i] }))));
-  }
-  if (!o.spark && o.legend !== false && series.length > 1) {
-    const ul = el('ul', { class: 'me-legend' });
-    series.forEach((s, si) => {
-      const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
-      if (o.legendToggle === false) { li.textContent = s.name || ''; }
-      else {
-        const b = el('button', { type: 'button', 'aria-pressed': 'true', text: s.name || `Series ${si + 1}` });
-        b.addEventListener('click', () => {
-          if (!hidden.has(si) && series.length - hidden.size <= 1) return;   // keep at least one series visible
-          hidden.has(si) ? hidden.delete(si) : hidden.add(si);
-          b.setAttribute('aria-pressed', String(!hidden.has(si)));
-          li.toggleAttribute('data-off', hidden.has(si));
-          draw();
-          fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
-        });
-        li.append(b);
-      }
-      ul.append(li);
-    });
-    host.append(ul);
-  }
-  if (o.table && !o.spark) {   /* text alternative for assistive tech */
-    host.setAttribute('role', 'group');
-    const t = el('table', { class: 'me-sr' }, el('caption', { text: o.caption || 'Chart data' }));
-    t.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Point' }), ...series.map((s, i) => el('th', { scope: 'col', text: s.name || 'Value ' + (i + 1) })))));
-    const tb = el('tbody'); for (let i = 0; i < n; i++) tb.append(el('tr', {}, el('th', { scope: 'row', text: o.labels ? o.labels[i] : String(i + 1) }), ...series.map(s => el('td', { text: Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data' }))));
-    t.append(tb); host.append(t);
+  if (o.labels && !o.spark) chartXAxis(host, o.labels, n);
+  if (!o.spark && o.legend !== false && series.length > 1) chartLegend(host, host, series, hidden, draw, o, (s, i) => s.name || `Series ${i + 1}`);
+  if (o.table && !o.spark) {
+    const rows = Array.from({ length: n }, (_, i) => [o.labels ? o.labels[i] : String(i + 1), ...series.map(s => Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')]);
+    chartTable(host, o.caption || 'Chart data', ['Point', ...series.map((s, i) => s.name || 'Value ' + (i + 1))], rows);
   }
 }
 
 /* --------------------------------------------------------------- bar chart */
-/* series: [numbers] or [{name, data, signal, alt}] ; null values skipped.
-   opts: labels, unit, stacked, min, max, axis, nice, legend, legendToggle, table, caption, empty */
 function bars(host, input, o = {}) {
-  const series = Array.isArray(input) && input.length && input[0] !== null && typeof input[0] === 'object' && !Array.isArray(input[0]) ? input : [{ data: input }];
+  const series = normSeries(input);
   const all = series.flatMap(s => s.data).filter(Number.isFinite);
   host.replaceChildren();
-  if (!all.length) { host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' }))); return; }
-
-  const hidden = new Set();
-  const body = el('div', { class: 'me-chart-body' });
-  const live = el('span', { class: 'me-sr', 'aria-live': 'polite' });
+  if (!all.length) { chartEmpty(host, o); return; }
+  const hidden = new Set(), body = el('div', { class: 'me-chart-body' }), live = el('span', { class: 'me-sr', 'aria-live': 'polite' });
   const n = Math.max(...series.map(s => s.data.length));
 
   function draw() {
@@ -206,134 +192,74 @@ function bars(host, input, o = {}) {
     if (mn === mx) { mn -= 1; mx += 1; }
     if (o.axis && step === null) step = niceScale(mn, mx).step;
     const sy = v => H - pad - (v - mn) / (mx - mn) * (H - 2 * pad);
-    const y0 = sy(Math.min(Math.max(0, mn), mx));
-    const f = x => +x.toFixed(1);
-    const ticks = []; if (step) for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) ticks.push(+v.toFixed(6)); else for (let k = 0; k <= 4; k++) ticks.push(mn + (mx - mn) * k / 4);
+    const y0 = sy(Math.min(Math.max(0, mn), mx)), f = x => +x.toFixed(1);
+    const ticks = chartTicks(mn, mx, step);
 
     let svg = `<svg class="me-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="group" aria-label="${esc(o.caption || 'Bar chart')}">`;
     svg += ticks.map(v => `<line class="grid" x1="0" x2="${W}" y1="${f(sy(v))}" y2="${f(sy(v))}"/>`).join('');
     svg += `<line class="axis" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"/>`;
     if (mn < 0) svg += `<line class="zero" x1="0" x2="${W}" y1="${f(y0)}" y2="${f(y0)}"/>`;
 
-    const slot = (W - 2 * pad) / n;
-    const gap = Math.min(10, slot * 0.22);
-    const defs = vis.map(({ s, i: si }) => {
-      const gp = nid('me-bp'), gn = nid('me-bn');
-      const attrs = (s.signal ? ` data-signal="${s.signal}"` : '') + (s.alt ? ' data-alt' : '');
-      return { gp, gn, attrs, s, si };
-    });
+    const slot = (W - 2 * pad) / n, gap = Math.min(10, slot * 0.22);
+    const defs = vis.map(({ s, i: si }) => ({ gp: nid('me-bp'), gn: nid('me-bn'), attrs: (s.signal ? ` data-signal="${s.signal}"` : '') + (s.alt ? ' data-alt' : ''), s, si }));
     svg += '<defs>' + defs.map(d =>
       `<linearGradient id="${d.gp}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sig);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--sig);stop-opacity:.04"/></linearGradient>` +
       `<linearGradient id="${d.gn}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--sig);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--sig);stop-opacity:.04"/></linearGradient>`
     ).join('') + '</defs>';
 
+    const barRect = (d, neg, x, yTop, w, h) => `<g${d.attrs}${neg ? ' data-neg' : ''}><rect class="bar-fill" fill="url(#${neg ? d.gn : d.gp})" x="${f(x)}" y="${f(yTop)}" width="${f(w)}" height="${f(h)}"/><rect class="bar-cap" x="${f(x)}" y="${f(neg ? yTop + h - 2 : yTop)}" width="${f(w)}" height="2"/></g>`;
     for (let i = 0; i < n; i++) {
-      const xStart = pad + i * slot + gap / 2, bw = Math.max(4, slot - gap);
-      const tip = (o.labels ? o.labels[i] + ': ' : '') + vis.map(({ s }) => (vis.length > 1 && s.name ? s.name + ' ' : '') + (Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')).join(' · ');
+      const xStart = pad + i * slot + gap / 2, bw = Math.max(4, slot - gap), tip = pointTip(vis, i, o);
       svg += `<g class="col" data-i="${i}">`;
       if (o.stacked) {
         let posAcc = 0, negAcc = 0;
         for (const d of defs) {
           const v = d.s.data[i]; if (!Number.isFinite(v) || v === 0) continue;
-          const neg = v < 0;
-          const from = neg ? negAcc : posAcc, to = from + v;
+          const neg = v < 0, from = neg ? negAcc : posAcc, to = from + v;
           if (neg) negAcc = to; else posAcc = to;
-          const yTop = Math.min(sy(from), sy(to)), h = Math.max(1, Math.abs(sy(to) - sy(from)));
-          const capY = neg ? yTop + h - 2 : yTop;
-          svg += `<g${d.attrs}${neg ? ' data-neg' : ''}><rect class="bar-fill" fill="url(#${neg ? d.gn : d.gp})" x="${f(xStart)}" y="${f(yTop)}" width="${f(bw)}" height="${f(h)}"/><rect class="bar-cap" x="${f(xStart)}" y="${f(capY)}" width="${f(bw)}" height="2"/></g>`;
+          svg += barRect(d, neg, xStart, Math.min(sy(from), sy(to)), bw, Math.max(1, Math.abs(sy(to) - sy(from))));
         }
       } else {
-        const subGap = defs.length > 1 ? 3 : 0;
-        const sw = Math.max(3, (bw - subGap * (defs.length - 1)) / defs.length);
+        const subGap = defs.length > 1 ? 3 : 0, sw = Math.max(3, (bw - subGap * (defs.length - 1)) / defs.length);
         defs.forEach((d, k) => {
           const v = d.s.data[i]; if (!Number.isFinite(v) || v === 0) return;
-          const neg = v < 0, x = xStart + k * (sw + subGap);
-          const yTop = Math.min(y0, sy(v)), h = Math.max(1, Math.abs(sy(v) - y0));
-          const capY = neg ? yTop + h - 2 : yTop;
-          svg += `<g${d.attrs}${neg ? ' data-neg' : ''}><rect class="bar-fill" fill="url(#${neg ? d.gn : d.gp})" x="${f(x)}" y="${f(yTop)}" width="${f(sw)}" height="${f(h)}"/><rect class="bar-cap" x="${f(x)}" y="${f(capY)}" width="${f(sw)}" height="2"/></g>`;
+          svg += barRect(d, v < 0, xStart + k * (sw + subGap), Math.min(y0, sy(v)), sw, Math.max(1, Math.abs(sy(v) - y0)));
         });
       }
       svg += `<rect class="hit" tabindex="${i === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-i="${i}" x="${f(pad + i * slot)}" y="0" width="${f(slot)}" height="${H}"><title>${esc(tip)}</title></rect></g>`;
     }
-    svg += '</svg>';
-
-    body.innerHTML = svg;
-    if (o.axis) {
-      const yAxis = el('div', { class: 'me-chart-y', 'aria-hidden': 'true' });
-      ticks.forEach(v => { const sp = el('span', { text: fmt(v) }); sp.style.top = f(sy(v)) + 'px'; yAxis.append(sp); });
-      body.prepend(yAxis);
-    }
-    const hits = $$('rect.hit', body);
-    hits.forEach((hit, i) => {
-      hit.addEventListener('focus', () => { hits.forEach(h => h.setAttribute('tabindex', h === hit ? '0' : '-1')); live.textContent = hit.getAttribute('aria-label') || ''; });
-      hit.addEventListener('keydown', e => {
-        const idx = { ArrowRight: Math.min(hits.length - 1, i + 1), ArrowLeft: Math.max(0, i - 1), Home: 0, End: hits.length - 1 }[e.key];
-        if (idx !== undefined && idx !== i) { e.preventDefault(); hits[idx].focus(); }
-      });
-    });
+    body.innerHTML = svg + '</svg>';
+    if (o.axis) chartYAxis(body, ticks, sy, f);
+    roving($$('rect.hit', body), h => { live.textContent = h.getAttribute('aria-label') || ''; });
   }
 
   host.setAttribute('role', 'group');
   draw();
   host.append(body, live);
   host.toggleAttribute('data-y', !!o.axis);
-  if (o.labels) {
-    const idx = n <= 12 ? [...Array(n).keys()] : [...Array(6).keys()].map(k => Math.round(k * (n - 1) / 5));
-    host.append(el('div', { class: 'me-chart-x', 'aria-hidden': 'true' }, ...idx.map(i => el('span', { text: o.labels[i] }))));
-  }
-  if (o.legend !== false && series.length > 1) {
-    const ul = el('ul', { class: 'me-legend' });
-    series.forEach((s, si) => {
-      const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
-      if (o.legendToggle === false) { li.textContent = s.name || ''; }
-      else {
-        const b = el('button', { type: 'button', 'aria-pressed': 'true', text: s.name || `Series ${si + 1}` });
-        b.addEventListener('click', () => {
-          if (!hidden.has(si) && series.length - hidden.size <= 1) return;
-          hidden.has(si) ? hidden.delete(si) : hidden.add(si);
-          b.setAttribute('aria-pressed', String(!hidden.has(si)));
-          li.toggleAttribute('data-off', hidden.has(si));
-          draw();
-          fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
-        });
-        li.append(b);
-      }
-      ul.append(li);
-    });
-    host.append(ul);
-  }
+  if (o.labels) chartXAxis(host, o.labels, n);
+  if (o.legend !== false && series.length > 1) chartLegend(host, host, series, hidden, draw, o, (s, i) => s.name || `Series ${i + 1}`);
   if (o.table) {
-    const t = el('table', { class: 'me-sr' }, el('caption', { text: o.caption || 'Bar chart data' }));
-    t.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Category' }), ...series.map((s, i) => el('th', { scope: 'col', text: s.name || 'Value ' + (i + 1) })))));
-    const tb = el('tbody'); for (let i = 0; i < n; i++) tb.append(el('tr', {}, el('th', { scope: 'row', text: o.labels ? o.labels[i] : String(i + 1) }), ...series.map(s => el('td', { text: Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data' }))));
-    t.append(tb); host.append(t);
+    const rows = Array.from({ length: n }, (_, i) => [o.labels ? o.labels[i] : String(i + 1), ...series.map(s => Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')]);
+    chartTable(host, o.caption || 'Bar chart data', ['Category', ...series.map((s, i) => s.name || 'Value ' + (i + 1))], rows);
   }
 }
 
 /* --------------------------------------------------------------- pie chart */
-/* slices: [{name, value, signal, alt}] ; opts: { donut, unit, legend, legendToggle, table, caption, empty }
-   Data-viz exception to Rule Zero: statistical pie/donut charts use EdgeLit's edge-lit vocabulary —
-   a framed outer hairline, detached radial spokes between slices, a 2px lit outer arc, and an inward-fading wash. */
 function pie(host, input, o = {}) {
   const slices = (Array.isArray(input) ? input : []).filter(s => s && Number.isFinite(s.value) && s.value > 0);
   host.replaceChildren();
-  if (!slices.length) { host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' }))); return; }
-
-  const hidden = new Set();
-  const body = el('div', { class: 'me-pie-body' });
-  const live = el('span', { class: 'me-sr', 'aria-live': 'polite' });
-  const readout = el('div', { class: 'me-pie-readout' });
+  if (!slices.length) { chartEmpty(host, o); return; }
+  const hidden = new Set(), body = el('div', { class: 'me-pie-body' }), live = el('span', { class: 'me-sr', 'aria-live': 'polite' }), readout = el('div', { class: 'me-pie-readout' });
 
   function draw() {
     const active = slices.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.has(i));
     const vis = active.length ? active : [{ s: slices[0], i: 0 }];
     const total = vis.reduce((sum, { s }) => sum + s.value, 0);
-    const cx = 100, cy = 100, R = 88, r = o.donut ? 52 : 0;
-    const f = x => +x.toFixed(2);
+    const cx = 100, cy = 100, R = 88, r = o.donut ? 52 : 0, f = x => +x.toFixed(2);
     const pt = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
 
-    let svg = `<svg class="me-pie-svg" viewBox="0 0 200 200" role="group" aria-label="${esc(o.caption || 'Pie chart')}">`;
-    svg += `<circle class="pie-frame" cx="${cx}" cy="${cy}" r="${R}"/>`;
+    let svg = `<svg class="me-pie-svg" viewBox="0 0 200 200" role="group" aria-label="${esc(o.caption || 'Pie chart')}"><circle class="pie-frame" cx="${cx}" cy="${cy}" r="${R}"/>`;
     if (r) svg += `<circle class="pie-frame" cx="${cx}" cy="${cy}" r="${r}"/>`;
 
     let angle = -Math.PI / 2;
@@ -348,112 +274,43 @@ function pie(host, input, o = {}) {
       let fillPath, arcPath;
       if (fullCircle) {
         const [x0, y0] = pt(R, a0), [xm, ym] = pt(R, a0 + Math.PI);
-        if (r) {
-          const [ix0, iy0] = pt(r, a0), [ixm, iym] = pt(r, a0 + Math.PI);
-          fillPath = `M${f(x0)},${f(y0)}A${R},${R} 0 1,1 ${f(xm)},${f(ym)}A${R},${R} 0 1,1 ${f(x0)},${f(y0)}M${f(ix0)},${f(iy0)}A${r},${r} 0 1,0 ${f(ixm)},${f(iym)}A${r},${r} 0 1,0 ${f(ix0)},${f(iy0)}Z`;
-        } else {
-          fillPath = `M${f(x0)},${f(y0)}A${R},${R} 0 1,1 ${f(xm)},${f(ym)}A${R},${R} 0 1,1 ${f(x0)},${f(y0)}Z`;
-        }
         arcPath = `M${f(x0)},${f(y0)}A${R},${R} 0 1,1 ${f(xm)},${f(ym)}A${R},${R} 0 1,1 ${f(x0)},${f(y0)}`;
+        if (r) { const [ix0, iy0] = pt(r, a0), [ixm, iym] = pt(r, a0 + Math.PI); fillPath = `${arcPath}M${f(ix0)},${f(iy0)}A${r},${r} 0 1,0 ${f(ixm)},${f(iym)}A${r},${r} 0 1,0 ${f(ix0)},${f(iy0)}Z`; }
+        else fillPath = arcPath + 'Z';
       } else {
-        const large = sweep > Math.PI ? 1 : 0;
-        const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1);
-        if (r) {
-          const [ix0, iy0] = pt(r, a0), [ix1, iy1] = pt(r, a1);
-          fillPath = `M${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}L${f(ix1)},${f(iy1)}A${r},${r} 0 ${large},0 ${f(ix0)},${f(iy0)}Z`;
-        } else {
-          fillPath = `M${cx},${cy}L${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}Z`;
-        }
+        const large = sweep > Math.PI ? 1 : 0, [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1);
         arcPath = `M${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}`;
+        if (r) { const [ix0, iy0] = pt(r, a0), [ix1, iy1] = pt(r, a1); fillPath = `${arcPath}L${f(ix1)},${f(iy1)}A${r},${r} 0 ${large},0 ${f(ix0)},${f(iy0)}Z`; }
+        else fillPath = `M${cx},${cy}L${f(x0)},${f(y0)}A${R},${R} 0 ${large},1 ${f(x1)},${f(y1)}Z`;
         spokes.push(a0);
       }
-      svg += `<g class="pie-slice"${attrs} style="--px:${px}px;--py:${py}px" tabindex="${k === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-pct="${pct}" data-label="${esc(s.name || '')}" data-val="${esc(full(s.value) + (o.unit || ''))}">` +
-        `<title>${esc(tip)}</title>` +
-        `<path class="pie-fill" d="${fillPath}"/>` +
-        `<path class="pie-arc" d="${arcPath}"/>` +
-        `<path class="pie-edge" d="${fillPath}"/>` +
-        `</g>`;
+      svg += `<g class="pie-slice"${attrs} style="--px:${px}px;--py:${py}px" tabindex="${k === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-pct="${pct}" data-label="${esc(s.name || '')}" data-val="${esc(full(s.value) + (o.unit || ''))}"><title>${esc(tip)}</title><path class="pie-fill" d="${fillPath}"/><path class="pie-arc" d="${arcPath}"/><path class="pie-edge" d="${fillPath}"/></g>`;
     });
 
-    // Detached radial spokes between slices (EdgeLit rule 2: dividers never touch the outer frame)
     for (const a of spokes) {
       const [sx0, sy0] = pt(r ? r + 5 : 10, a), [sx1, sy1] = pt(R - 5, a);
       svg += `<line class="pie-spoke" x1="${f(sx0)}" y1="${f(sy0)}" x2="${f(sx1)}" y2="${f(sy1)}"/>`;
     }
-    if (o.donut) {
-      svg += `<text class="pie-center-val" x="${cx}" y="${cy - 2}" text-anchor="middle">${esc(fmt(total) + (o.unit || ''))}</text>`;
-      svg += `<text class="pie-center-lbl" x="${cx}" y="${cy + 14}" text-anchor="middle">TOTAL</text>`;
-    }
-    svg += '</svg>';
+    if (o.donut) svg += `<text class="pie-center-val" x="${cx}" y="${cy - 2}" text-anchor="middle">${esc(fmt(total) + (o.unit || ''))}</text><text class="pie-center-lbl" x="${cx}" y="${cy + 14}" text-anchor="middle">TOTAL</text>`;
+    body.innerHTML = svg + '</svg>';
 
-    body.innerHTML = svg;
     const items = $$('.pie-slice', body);
-    const show = sl => {
-      const txt = `${sl.dataset.label} · ${sl.dataset.val} (${sl.dataset.pct}%)`;
-      readout.textContent = txt;
-      live.textContent = txt;
-      if (o.donut) {
-        const cv = $('.pie-center-val', body), cl = $('.pie-center-lbl', body);
-        if (cv && cl) { cv.textContent = sl.dataset.pct + '%'; cl.textContent = sl.dataset.label.toUpperCase().slice(0, 12); }
-      }
-    };
-    const reset = () => {
-      readout.textContent = `Total · ${full(total)}${o.unit || ''}`;
-      if (o.donut) {
-        const cv = $('.pie-center-val', body), cl = $('.pie-center-lbl', body);
-        if (cv && cl) { cv.textContent = fmt(total) + (o.unit || ''); cl.textContent = 'TOTAL'; }
-      }
-    };
+    const setCenter = (val, lbl) => { if (!o.donut) return; const cv = $('.pie-center-val', body), cl = $('.pie-center-lbl', body); if (cv && cl) { cv.textContent = val; cl.textContent = lbl; } };
+    const show = sl => { const txt = `${sl.dataset.label} · ${sl.dataset.val} (${sl.dataset.pct}%)`; readout.textContent = txt; live.textContent = txt; setCenter(sl.dataset.pct + '%', sl.dataset.label.toUpperCase().slice(0, 12)); };
+    const reset = () => { readout.textContent = `Total · ${full(total)}${o.unit || ''}`; setCenter(fmt(total) + (o.unit || ''), 'TOTAL'); };
     reset();
-    items.forEach((sl, i) => {
-      sl.addEventListener('mouseenter', () => show(sl));
-      sl.addEventListener('mouseleave', reset);
-      sl.addEventListener('focus', () => { items.forEach(x => x.setAttribute('tabindex', x === sl ? '0' : '-1')); show(sl); });
-      sl.addEventListener('blur', reset);
-      sl.addEventListener('keydown', e => {
-        const idx = { ArrowRight: (i + 1) % items.length, ArrowLeft: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
-        if (idx !== undefined && idx !== i) { e.preventDefault(); items[idx].focus(); }
-      });
-    });
+    items.forEach(sl => { sl.addEventListener('mouseenter', () => show(sl)); sl.addEventListener('mouseleave', reset); sl.addEventListener('blur', reset); });
+    roving(items, show, true);
   }
 
   host.classList.add('me-pie');
   host.setAttribute('role', 'group');
   draw();
   const side = el('div', { class: 'me-pie-side' }, readout);
-  if (o.legend !== false) {
-    const totalAll = slices.reduce((sum, s) => sum + s.value, 0);
-    const ul = el('ul', { class: 'me-legend' });
-    slices.forEach((s, si) => {
-      const pct = +(s.value / totalAll * 100).toFixed(1);
-      const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
-      const label = `${s.name || `Slice ${si + 1}`} (${pct}%)`;
-      if (o.legendToggle === false) { li.textContent = label; }
-      else {
-        const b = el('button', { type: 'button', 'aria-pressed': 'true', text: label });
-        b.addEventListener('click', () => {
-          if (!hidden.has(si) && slices.length - hidden.size <= 1) return;
-          hidden.has(si) ? hidden.delete(si) : hidden.add(si);
-          b.setAttribute('aria-pressed', String(!hidden.has(si)));
-          li.toggleAttribute('data-off', hidden.has(si));
-          draw();
-          fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
-        });
-        li.append(b);
-      }
-      ul.append(li);
-    });
-    side.append(ul);
-  }
+  const totalAll = slices.reduce((sum, s) => sum + s.value, 0);
+  if (o.legend !== false) chartLegend(side, host, slices, hidden, draw, o, (s, i) => `${s.name || `Slice ${i + 1}`} (${+(s.value / totalAll * 100).toFixed(1)}%)`);
   host.append(body, side, live);
-  if (o.table) {
-    const totalAll = slices.reduce((sum, s) => sum + s.value, 0);
-    const t = el('table', { class: 'me-sr' }, el('caption', { text: o.caption || 'Pie chart data' }));
-    t.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Slice' }), el('th', { scope: 'col', text: 'Value' }), el('th', { scope: 'col', text: 'Share' }))));
-    const tb = el('tbody');
-    slices.forEach(s => tb.append(el('tr', {}, el('th', { scope: 'row', text: s.name || '' }), el('td', { text: full(s.value) + (o.unit || '') }), el('td', { text: +(s.value / totalAll * 100).toFixed(1) + '%' }))));
-    t.append(tb); host.append(t);
-  }
+  if (o.table) chartTable(host, o.caption || 'Pie chart data', ['Slice', 'Value', 'Share'], slices.map(s => [s.name || '', full(s.value) + (o.unit || ''), +(s.value / totalAll * 100).toFixed(1) + '%']));
 }
 function popover(pop, anchor, { sameWidth = false } = {}) {
   const vv = window.visualViewport;
@@ -530,6 +387,7 @@ function combobox(input, o = {}) {
   const ul = el('ul', { class: 'me-listbox', role: 'listbox', id: nid('me-lb'), 'aria-label': o.label || input.getAttribute('aria-label') || (input.labels[0]?.textContent || 'Suggestions') });
   if (multi) ul.setAttribute('aria-multiselectable', 'true');
   pop.append(ul); (anchor.closest('dialog') || document.body).append(pop);
+  if (o.scroll !== false) scroll(ul, { edges: 'auto', compact: 240 });
   const live = el('span', { class: 'me-sr', 'aria-live': 'polite' }); document.body.append(live);
   const pp = popover(pop, anchor, { sameWidth: true });
   input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
@@ -729,26 +587,57 @@ function upload(root, o = {}) {
   const input = $('input[type=file]', root), drop = $('.me-drop', root), list = $('.me-files', root), err = $('.me-error-msg', root);
   const accept = (o.accept || input.accept || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean), maxSize = o.maxSize || +input.dataset.maxSize || Infinity, multi = input.multiple;
   let files = [];
+  const state = new WeakMap();
   const okType = f => !accept.length || accept.some(a => a.endsWith('/*') ? f.type.startsWith(a.slice(0, -1)) : a.startsWith('.') ? f.name.toLowerCase().endsWith(a) : f.type === a);
+  function setProgress(f, pct) {
+    const st = state.get(f); if (!st) return;
+    st.pct = Math.max(0, Math.min(100, +pct || 0));
+    if (st.bar) { st.bar.style.setProperty('--v', st.pct + '%'); st.bar.setAttribute('aria-valuenow', String(Math.round(st.pct))); }
+  }
+  async function runUpload(f) {
+    if (typeof o.onUpload !== 'function') return;
+    const ctrl = new AbortController();
+    const st = { status: 'uploading', pct: 0, ctrl, bar: null, err: '' };
+    state.set(f, st);
+    draw();
+    try {
+      await o.onUpload(f, { setProgress: p => setProgress(f, p), signal: ctrl.signal });
+      if (!ctrl.signal.aborted) { st.status = 'done'; st.pct = 100; draw(); fire(root, 'me-upload-done', f); }
+    } catch (e) {
+      if (!ctrl.signal.aborted) { st.status = 'err'; st.err = e?.message || 'Upload failed'; draw(); fire(root, 'me-upload-error', { file: f, error: st.err }); }
+    }
+  }
   function add(fl) {
-    const bad = [];
-    for (const f of fl) { if (!okType(f)) bad.push(`${f.name} is not an accepted file type.`); else if (f.size > maxSize) bad.push(`${f.name} is larger than ${bytes(maxSize)}.`); else { if (!multi) { files.forEach(x => x.url && URL.revokeObjectURL(x.url)); files = []; } f.url = f.type.startsWith('image/') ? URL.createObjectURL(f) : null; files.push(f); } }
+    const bad = [], added = [];
+    for (const f of fl) { if (!okType(f)) bad.push(`${f.name} is not an accepted file type.`); else if (f.size > maxSize) bad.push(`${f.name} is larger than ${bytes(maxSize)}.`); else { if (!multi) { files.forEach(x => { state.get(x)?.ctrl?.abort(); if (x.url) URL.revokeObjectURL(x.url); }); files = []; } f.url = f.type.startsWith('image/') ? URL.createObjectURL(f) : null; files.push(f); added.push(f); } }
     err.textContent = bad.join(' '); bad.length ? (root.dataset.signal = 'err', input.setAttribute('aria-invalid', 'true')) : (root.removeAttribute('data-signal'), input.removeAttribute('aria-invalid'));
     sync(); draw(); fire(root, 'me-files', files);
+    if (typeof o.onUpload === 'function') added.forEach(runUpload);
   }
   function sync() { try { const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); input.files = dt.files; } catch (_) { } }
   function draw() {
     list.replaceChildren(...files.map(f => {
+      const st = state.get(f);
       const b = el('button', { type: 'button', 'aria-label': `Remove ${f.name}` }); b.innerHTML = icon('close');
-      b.addEventListener('click', () => { if (f.url) URL.revokeObjectURL(f.url); files = files.filter(x => x !== f); sync(); draw(); input.focus(); fire(root, 'me-files', files); });
-      return el('li', { class: 'me-file' }, f.url ? el('img', { class: 'me-thumb', src: f.url, alt: '' }) : null, el('span', { class: 'me-file-name', text: f.name }), el('span', { class: 'me-file-size', text: bytes(f.size) }), b);
+      b.addEventListener('click', () => { st?.ctrl?.abort(); if (f.url) URL.revokeObjectURL(f.url); files = files.filter(x => x !== f); sync(); draw(); input.focus(); fire(root, 'me-files', files); });
+      const badge = st?.status === 'done' ? el('span', { class: 'me-badge me-badge--fill', 'data-signal': 'ok', text: 'Uploaded' })
+        : st?.status === 'err' ? el('span', { class: 'me-badge me-badge--fill', 'data-signal': 'err', text: 'Failed' }) : null;
+      const retry = st?.status === 'err' ? el('button', { type: 'button', class: 'me-btn me-btn--ghost', text: 'Retry' }) : null;
+      if (retry) retry.addEventListener('click', () => runUpload(f));
+      let meter = null;
+      if (st && st.status === 'uploading') {
+        meter = el('div', { class: 'me-meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(st.pct || 0)), 'aria-label': `Uploading ${f.name}` }, el('i', {}));
+        meter.style.setProperty('--v', (st.pct || 0) + '%');
+        st.bar = meter;
+      }
+      return el('li', { class: 'me-file' }, f.url ? el('img', { class: 'me-thumb', src: f.url, alt: '' }) : null, el('span', { class: 'me-file-name', text: f.name }), el('span', { class: 'me-file-size', text: bytes(f.size) }), badge, retry, b, meter);
     }));
   }
   input.addEventListener('change', () => add([...input.files]));
   ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.setAttribute('data-over', ''); }));
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || !drop.contains(e.relatedTarget)) drop.removeAttribute('data-over'); }));
   drop.addEventListener('drop', e => add([...e.dataTransfer.files]));
-  return { get files() { return files; }, add, clear() { files = []; sync(); draw(); } };
+  return { get files() { return files; }, add, setProgress, clear() { files.forEach(x => state.get(x)?.ctrl?.abort()); files = []; sync(); draw(); } };
 }
 
 /* ------------------------------------------------------------ tabs overflow */
@@ -815,6 +704,7 @@ function tree(root, nodes, o = {}) {
       if (match) { e.preventDefault(); focusItem(match); }
     }
   });
+  if (o.scroll) scroll(root, { edges: 'auto', compact: 240 });
   return { select: id => { const li = all().find(x => x._n.id === id); if (li) { select(li); focusItem(li); } }, selected };
 }
 
@@ -851,9 +741,7 @@ function wizard(root, o = {}) {
   go(0); return { go, get step() { return cur; } };
 }
 
-/* ------------------------------------------------------------------ scroll */
-/* Lit thumb (drag target, shows on hover / scroll) + edge lights (lead on small scrollers and on touch). Native scrolling is never replaced.
-   view: the element that scrolls (overflow:auto). It is wrapped in .me-scroll. opts: edges 'auto' | 'on' | 'off', compact (px height under which edges turn on), compactX */
+/* -- scroll */
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 function scroll(view, o = {}) {
   if (view._meScroll) return view._meScroll;
@@ -912,10 +800,7 @@ function split(el, o = {}) {
   return { set, get chosen() { return el.dataset.chosen || null; } };
 }
 
-/* ------------------------------------------------------------------- toast */
-/* Notch notification hung from the top edge (see .me-toasts in edgelit.css). One at a time: a new
-   toast replaces the current one. opts: signal 'ok'|'warn'|'err'|'info', action {label, run},
-   ms dwell before the notch-out animation (default 4700; <= 0 or Infinity keeps it until dismissed). */
+/* -- toast */
 const TOAST_GLYPH = { ok: '✓', warn: '!', err: '✕' };
 function toastHost() {
   let c = $('.me-toasts');
@@ -940,12 +825,7 @@ function toast(msg, o = {}) {
   return dismiss;
 }
 
-/* ------------------------------------------------------------------ table */
-/* Progressive enhancement for .me-table. A th[data-sort] marks a sortable column — the attribute
-   value is the type: 'num' (th.num works too), 'date', anything else = text. Clicking the header's
-   button cycles ascending → descending → none; aria-sort tracks it, empty/unparseable cells always
-   sort last, and the sort is stable. opts.filter: an input element or selector — case-insensitive
-   substring across all cells, with a .me-table-empty row when nothing matches. */
+/* -- table */
 function table(tbl, o = {}) {
   if (tbl._meTable) return tbl._meTable;
   const heads = $$('thead th', tbl), tb = tbl.tBodies[0];
@@ -1043,12 +923,7 @@ function table(tbl, o = {}) {
   tbl._meTable = api; return api;
 }
 
-/* ---------------------------------------------------------------- validate */
-/* Field-state helper for the .me-field contract (edgelit.css does the visuals): on failure the
-   closest .me-field gets data-signal="err" (hint hides, .me-error-msg shows), the input gets
-   aria-invalid and aria-describedby pointing at the message. Valid input clears it live.
-   rules: { required, pattern (RegExp|string), min, max, message (string or {rule: text}), onChange(ok) }.
-   min/max compare numerically for number-ish values, string length otherwise. */
+/* -- validate */
 function validate(input, rules = {}) {
   const field = input.closest('.me-field'), msg = field?.querySelector('.me-error-msg');
   let msgId = msg?.id;
@@ -1084,8 +959,6 @@ function validate(input, rules = {}) {
   input.addEventListener('input', onInput); input.addEventListener('blur', onBlur);
   return { check, destroy() { input.removeEventListener('input', onInput); input.removeEventListener('blur', onBlur); pass(); describedby(); } };
 }
-/* validate.form(form, { name: rules }, { summary?: boolean }) — schema keys are input names;
-   check() validates all, optionally renders & focuses a linked role="alert" .me-error-summary, or focuses the first invalid. */
 validate.form = (form, schema = {}, opts = {}) => {
   const vs = Object.entries(schema).map(([name, rules]) => { const input = form.elements[name]; return input ? { name, input, v: validate(input, rules) } : null; }).filter(Boolean);
   let sumEl = form.querySelector('.me-error-summary');
@@ -1127,12 +1000,7 @@ validate.form = (form, schema = {}, opts = {}) => {
   };
 };
 
-/* ------------------------------------------------------------------- theme */
-/* data-theme on <html> selects a theme: "dark"/"light" plus any preset emitted into dist/tokens.css
-   (midnight, paper, contrast, ...). A page declares which ids are valid with data-edgelit-themes="dark light midnight ..."
-   (default: dark light). set() persists to localStorage; apply() restores the saved choice when it is a known theme,
-   else follows prefers-color-scheme, else dark — a renamed/removed preset can never strand a stored value.
-   Declarative hooks (bound in init): [data-theme-toggle] flips light<->dark; [data-theme-group] > [data-theme-value] picks any declared theme. */
+/* -- theme */
 const THEME_KEY = 'edgelit-theme';
 const theme = {
   themes() { return (document.documentElement.dataset.edgelitThemes || 'dark light').split(/\s+/).filter(Boolean); },

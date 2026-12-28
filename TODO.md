@@ -52,7 +52,7 @@ Decision: a combination. **Lit thumb (B)** is the default for most content and t
 - [x] Touch: thumb only while scrolling (never on hover), 24px track
 - [x] A scroller with nothing focusable inside gets `tabindex=0` so the keyboard can reach it
 - [x] In use: garden table wraps, modal bodies, dashboard table; demos in the Components view
-- Follow-ups: apply to the combobox / palette listboxes and the tree; thresholds (320 / 480) are a first guess, tune on real content; wrapper copies no flex/grid placement from the scroller (wrap a flex child in your own container); a `scroll-padding` / sticky-header check on long tables
+- Follow-ups: thresholds (320 / 480) are a first guess, tune on real content; wrapper copies no flex/grid placement from the scroller (wrap a flex child in your own container) *(done: `ME.scroll` applied to combobox listboxes and opt-in trees, plus `scroll-padding-top` on `.me-table-wrap` for sticky headers)*
 
 ### 1D. Delivery (done; tests in `tests/delivery.spec.js`, `rtl.spec.js`, `elements.spec.js`, `visual.spec.js`)
 - [x] **Tokens as W3C DTCG JSON** in `tokens/` (core, dark, light), built with **Style Dictionary 5** into `dist/tokens.css`, `tokens.js`, `tokens.json` and `tailwind.preset.js`. edgelit.css imports the generated CSS into its `tokens` layer. `npm run build:tokens`
@@ -72,7 +72,7 @@ Decision: a combination. **Lit thumb (B)** is the default for most content and t
 ### 1A notes (all built; behaviour lives in `edgelit.js`, styles in `edgelit.css` sections 10e-10m)
 - Everything is in garden: Telemetry (charts), Components view (date/time, combobox, multi-select, tag input, upload, tree, toolbar, wizard, tabs overflow). Also wired into real flows: bed form (crop combobox, harvest date, photo), task due date, global search suggestions, Ctrl+K palette.
 - Popovers are top-layer and mounted inside an open `<dialog>` (otherwise a modal makes them inert).
-- Follow-ups: upload progress / real network upload *(done: mobile popover `visualViewport` clamping, `Intl` calendar locale, chart legend toggling & keyboard-reachable data points, tree multi-select + typeahead, stacked & negative bar chart variants via `ME.bars`)*
+- [x] Follow-ups all complete: mobile popover `visualViewport` clamping, `Intl` calendar locale, chart legend toggling & keyboard-reachable data points, tree multi-select + typeahead, stacked & negative bar charts (`ME.bars`), statistical pie/donut charts (`ME.pie`), `<me-bars>` & `<me-pie>` Web Components, and async `ME.upload` progress + retry.
 
 ## 2. TESTING (done, run `npm test`)
 - `tests/garden.spec.js`: behaviour of every garden view + the design rules, desktop and phone (`@responsive`)

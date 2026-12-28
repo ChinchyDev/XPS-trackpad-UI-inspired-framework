@@ -3,6 +3,8 @@
    Light DOM on purpose: the framework's CSS and tokens apply as-is, forms see the real inputs, and assistive tech sees ordinary markup.
      <me-icon name="plus" size="lg" flip label="Add">
      <me-chart values="[1,2,3]" labels='["a","b","c"]' unit=" L" axis step spark table label="Water use" caption="...">   (.series = [{name,data,alt}] for several lines)
+     <me-bars values="[4,-2,6]" labels='["M","T","W"]' unit="%" axis stacked table caption="...">                         (.series = [{name,data,signal}])
+     <me-pie slices='[{"name":"Media","value":48,"signal":"ok"}]' donut unit="%" table caption="...">                    (.slices = [{name,value,signal,alt}])
      <me-scroll edges="auto|on|off" style="height:240px">...</me-scroll>
      <me-date label="Due" name="due" value="2026-11-10" min="2026-11-01" time hint="...">
      <me-combobox label="Crop" name="crop" options='["Tomato","Kale"]' multi custom value='["Kale"]'>
@@ -53,6 +55,30 @@ class MeChart extends MeBase {
     this.classList.toggle('me-spark', spark);
     ME.chart(this, this.series, { labels: json(this.getAttribute('labels'), undefined), unit: this.getAttribute('unit') || '', min: n('min'), max: n('max'), axis: b('axis'), step: b('step'), spark, table: b('table'), area: b('no-area') ? false : undefined, legend: this.getAttribute('legend') === 'false' ? false : undefined, caption: this.getAttribute('caption') || undefined, empty: this.getAttribute('empty') || undefined });
     if (!b('table')) { const l = this.getAttribute('label'); if (l) { this.setAttribute('role', 'img'); this.setAttribute('aria-label', l); } }
+  }
+}
+
+/* ---- <me-bars> ---- */
+class MeBars extends MeBase {
+  static observedAttributes = ['values', 'labels', 'unit', 'stacked', 'min', 'max', 'axis', 'legend', 'table', 'caption', 'empty'];
+  get series() { return this._series ?? json(this.getAttribute('values'), []); }
+  set series(v) { this._series = v; if (this.isConnected) this.render(); }
+  render() {
+    this._ready = true;
+    const n = k => (this.hasAttribute(k) ? +this.getAttribute(k) : undefined), b = k => this.hasAttribute(k);
+    ME.bars(this, this.series, { labels: json(this.getAttribute('labels'), undefined), unit: this.getAttribute('unit') || '', stacked: b('stacked'), min: n('min'), max: n('max'), axis: b('axis'), legend: this.getAttribute('legend') === 'false' ? false : undefined, table: b('table'), caption: this.getAttribute('caption') || undefined, empty: this.getAttribute('empty') || undefined });
+  }
+}
+
+/* ---- <me-pie> ---- */
+class MePie extends MeBase {
+  static observedAttributes = ['slices', 'donut', 'unit', 'legend', 'table', 'caption', 'empty'];
+  get slices() { return this._slices ?? json(this.getAttribute('slices'), []); }
+  set slices(v) { this._slices = v; if (this.isConnected) this.render(); }
+  render() {
+    this._ready = true;
+    const b = k => this.hasAttribute(k);
+    ME.pie(this, this.slices, { donut: b('donut'), unit: this.getAttribute('unit') || '', legend: this.getAttribute('legend') === 'false' ? false : undefined, table: b('table'), caption: this.getAttribute('caption') || undefined, empty: this.getAttribute('empty') || undefined });
   }
 }
 
@@ -267,8 +293,8 @@ class MeSwitch extends MeBase {
   _sync() { this._btn.setAttribute('aria-checked', String(this._on)); if (this._hid) { this._hid.value = 'on'; this._hid.disabled = !this._on; } }
 }
 
-define('me-icon', MeIcon); define('me-chart', MeChart); define('me-scroll', MeScroll);
+define('me-icon', MeIcon); define('me-chart', MeChart); define('me-bars', MeBars); define('me-pie', MePie); define('me-scroll', MeScroll);
 define('me-date', MeDate); define('me-combobox', MeCombobox); define('me-switch', MeSwitch); define('me-toast', MeToast);
 define('me-dialog', MeDialog); define('me-drawer', MeDrawer); define('me-data-table', MeDataTable);
-window.ME.elements = ['me-icon', 'me-chart', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast', 'me-dialog', 'me-drawer', 'me-data-table'];
+window.ME.elements = ['me-icon', 'me-chart', 'me-bars', 'me-pie', 'me-scroll', 'me-date', 'me-combobox', 'me-switch', 'me-toast', 'me-dialog', 'me-drawer', 'me-data-table'];
 })();

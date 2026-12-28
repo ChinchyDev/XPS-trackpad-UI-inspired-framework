@@ -364,7 +364,7 @@
   .me-link:hover { background-size: 100% 2px; }
 
   /* ---------- 8. DATA DISPLAY ---------------------------------------------- */
-  .me-table-wrap { overflow: auto; border: 1px solid var(--stroke-divider); border-radius: var(--radius-micro); max-height: 360px;
+  .me-table-wrap { overflow: auto; scroll-padding-top: 42px; border: 1px solid var(--stroke-divider); border-radius: var(--radius-micro); max-height: 360px;
     /* edge-light scroll hint: appears only on the side that still has content */
     background:
       linear-gradient(calc(90deg * var(--dir)), var(--color-panel) 30%, transparent) 0 0 / 28px 100% no-repeat local,
@@ -762,7 +762,8 @@
   .me-drop[data-over], .me-drop:has(input:focus-visible) { border-style: solid; border-color: var(--stroke-divider-hover); background: var(--sig-fill); color: var(--color-text-primary); }
   .me-drop[data-over]::before, .me-drop:has(input:focus-visible)::before { opacity: 1; }
   .me-files { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; }
-  .me-file { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--stroke-divider); }
+  .me-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--stroke-divider); }
+  .me-file > .me-meter { flex: 1 0 100%; }
   .me-file:last-child { border-bottom: 0; }
   .me-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .me-file-size { font-size: var(--text-sm); color: var(--color-text-dim); white-space: nowrap; }

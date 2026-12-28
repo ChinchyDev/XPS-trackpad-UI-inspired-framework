@@ -10,7 +10,7 @@ test.describe('registration', () => {
     const errs = await open(page);
     expect(errs).toEqual([]);
     const names = await page.evaluate(() => ME.elements.map(n => [n, !!customElements.get(n)]));
-    expect(names.length).toBe(10);
+    expect(names.length).toBe(12);
     for (const [n, ok] of names) expect(ok, n).toBe(true);
   });
   test('it needs edgelit.js first and says so', () => {
@@ -71,6 +71,39 @@ test.describe('<me-chart>', () => {
     await open(page);
     const c = await page.locator('#wc-chart path.line').evaluate(e => getComputedStyle(e).stroke);
     expect(c).toBe('rgb(96, 165, 250)');   // --info, dark
+  });
+});
+
+test.describe('<me-bars> and <me-pie>', () => {
+  test('<me-bars> renders stacked and negative bar charts from attributes or .series property', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<me-bars id="wc-bars" values="[4,-2,6]" labels=\'["M","T","W"]\' axis unit="%"></me-bars>');
+    });
+    const b = page.locator('#wc-bars');
+    await expect(b.locator('line.zero')).toHaveCount(1);
+    await expect(b.locator('rect.bar-cap')).toHaveCount(3);
+    await page.evaluate(() => {
+      const el = document.querySelector('#wc-bars');
+      el.setAttribute('stacked', '');
+      el.series = [{ name: 'A', data: [10, 20, 30], signal: 'ok' }, { name: 'B', data: [5, 10, 15], signal: 'info' }];
+    });
+    await expect(b.locator('rect.bar-cap')).toHaveCount(6);
+    await expect(b.locator('.me-legend button')).toHaveCount(2);
+  });
+  test('<me-pie> renders donut/pie charts from slices attribute or .slices property', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<me-pie id="wc-pie" donut unit="%" table slices=\'[{"name":"Media","value":60,"signal":"ok"},{"name":"Logs","value":40,"signal":"warn"}]\'></me-pie>');
+    });
+    const p = page.locator('#wc-pie');
+    await expect(p.locator('.pie-slice')).toHaveCount(2);
+    await expect(p.locator('.pie-edge')).toHaveCount(2);
+    await expect(p.locator('table.me-sr tbody tr')).toHaveCount(2);
+    await page.evaluate(() => {
+      document.querySelector('#wc-pie').slices = [{ name: 'Only', value: 100, signal: 'info' }];
+    });
+    await expect(p.locator('.pie-slice')).toHaveCount(1);
   });
 });
 

@@ -622,3 +622,26 @@ test.describe('pie & donut chart (ME.pie)', () => {
     await expect(page.locator('#p-empty .me-empty')).toContainText('No slices');
   });
 });
+
+test.describe('upload progress & async onUpload (3.1)', () => {
+  test('renders inline .me-meter progress, transitions to Uploaded, and supports error retry', async ({ page }) => {
+    await app(page, '#app-components');
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div class="me-field me-upload" id="up-async"><label class="me-drop"><input type="file">Drop</label><ul class="me-files"></ul><span class="me-error-msg"></span></div>');
+      window.__attempt = 0;
+      ME.upload(document.querySelector('#up-async'), {
+        async onUpload(file, { setProgress }) {
+          window.__attempt++;
+          setProgress(50);
+          await new Promise(r => setTimeout(r, 40));
+          if (window.__attempt === 1) throw new Error('Network error');
+          setProgress(100);
+        }
+      });
+    });
+    await page.setInputFiles('#up-async input[type=file]', { name: 'report.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    await expect(page.locator('#up-async .me-badge')).toHaveText('Failed');
+    await page.click('#up-async button:has-text("Retry")');
+    await expect(page.locator('#up-async .me-badge')).toHaveText('Uploaded');
+  });
+});
