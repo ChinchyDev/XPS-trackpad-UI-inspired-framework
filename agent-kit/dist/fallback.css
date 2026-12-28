@@ -90,7 +90,7 @@
     .me-bars > i:hover {
       background: linear-gradient(180deg, rgb(var(--sig-rgb) / calc(var(--wash) * 4%)), transparent);
     }
-    .me-chart-svg .hit:hover {
+    .me-chart-svg .hit:is(:hover, :focus-visible) {
       fill: rgb(var(--accent-rgb) / 7%);
     }
     .me-tag {

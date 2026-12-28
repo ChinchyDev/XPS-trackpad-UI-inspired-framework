@@ -463,3 +463,85 @@ test.describe('library design rules', () => {
     expect(bg).toBe('rgb(244, 246, 247)');   // light overlay #f4f6f7
   });
 });
+
+test.describe('component follow-ups (legend toggle, chart keyboard, Intl locale, mobile popovers, tree multi/typeahead)', () => {
+  test('chart legend buttons toggle series visibility and keep at least one visible', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    const c = page.locator('#ch-cmp');
+    const btns = c.locator('.me-legend button');
+    await expect(btns).toHaveCount(2);
+    await expect(c.locator('path.line')).toHaveCount(2);
+    await btns.nth(1).click();
+    await expect(btns.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await expect(c.locator('path.line')).toHaveCount(1);
+    // cannot hide the last remaining series
+    await btns.nth(0).click();
+    await expect(btns.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(c.locator('path.line')).toHaveCount(1);
+    // restore second series
+    await btns.nth(1).click();
+    await expect(btns.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(c.locator('path.line')).toHaveCount(2);
+  });
+  test('chart data points are keyboard-reachable with roving ArrowLeft/ArrowRight', async ({ page }) => {
+    await app(page, '#app-telemetry');
+    const c = page.locator('#ch-water');
+    const hits = c.locator('rect.hit');
+    await hits.first().focus();
+    await expect(hits.first()).toBeFocused();
+    await expect(c.locator('g.col').first().locator('rect.pt')).toHaveCSS('opacity', '1');
+    await page.keyboard.press('ArrowRight');
+    await expect(hits.nth(1)).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(hits.last()).toBeFocused();
+  });
+  test('datepicker formats month, weekday and aria-labels using Intl locale', async ({ page }) => {
+    await app(page, '#app-components');
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div class="me-anchor" id="loc-w"><input id="loc-d" value="2026-01-15" data-locale="fr-FR"></div>');
+      ME.datepicker(document.querySelector('#loc-d'));
+    });
+    await page.click('#loc-w button');
+    await expect(page.locator('.me-cal:popover-open .me-cal-title')).toContainText(/janvier/i);
+    const aria = await page.locator('.me-cal:popover-open .me-cal-day[data-date="2026-01-15"]').getAttribute('aria-label');
+    expect(aria.toLowerCase()).toContain('janvier');
+  });
+  test('popovers clamp within narrow mobile viewports (datepicker and combobox)', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    await app(page, '#app-components');
+    await page.click('#c-date + button');
+    const cal = await page.locator('.me-cal:popover-open').boundingBox();
+    expect(cal.x).toBeGreaterThanOrEqual(0);
+    expect(cal.x + cal.width).toBeLessThanOrEqual(320.5);
+    expect(cal.y).toBeGreaterThanOrEqual(0);
+    expect(cal.y + cal.height).toBeLessThanOrEqual(420.5);
+    await page.keyboard.press('Escape');
+    await page.locator('#c-crops').click();
+    const lb = await page.locator('.me-pop:popover-open').boundingBox();
+    expect(lb.x).toBeGreaterThanOrEqual(0);
+    expect(lb.x + lb.width).toBeLessThanOrEqual(320.5);
+    expect(lb.y + lb.height).toBeLessThanOrEqual(420.5);
+  });
+  test('tree supports typeahead and multi-select mode', async ({ page }) => {
+    await app(page, '#app-components');
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<ul id="t-multi"></ul>');
+      window.__tm = ME.tree(document.querySelector('#t-multi'), [
+        { id: 'a', label: 'Alpha' },
+        { id: 'b', label: 'Beta' },
+        { id: 'g', label: 'Gamma' },
+      ], { multi: true });
+    });
+    const root = page.locator('#t-multi');
+    await expect(root).toHaveAttribute('aria-multiselectable', 'true');
+    const items = root.locator('[role=treeitem]');
+    await items.first().focus();
+    await page.keyboard.press('g');
+    await expect(items.nth(2)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('b');
+    await expect(items.nth(1)).toBeFocused();
+    await page.keyboard.press(' ');
+    expect(await page.evaluate(() => window.__tm.selected().map(n => n.id))).toEqual(['b', 'g']);
+  });
+});

@@ -62,62 +62,105 @@ function chart(host, input, o = {}) {
   const all = series.flatMap(s => s.data).filter(Number.isFinite);
   host.replaceChildren();
   if (!all.length) { host.append(el('div', { class: 'me-empty' }, el('span', { class: 'me-title', text: o.empty || 'No data yet' }))); return; }
-  const n = Math.max(...series.map(s => s.data.length));
-  const W = 600, H = 160, pad = o.spark ? 2 : 8;
-  let mn = o.min ?? Math.min(...all), mx = o.max ?? Math.max(...all), step = null;
-  if (o.axis && o.min == null && o.max == null && o.nice !== false) ({ min: mn, max: mx, step } = niceScale(mn, mx));
-  if (mn === mx) { mn -= 1; mx += 1; }
-  if (o.axis && step === null) step = niceScale(mn, mx).step;   /* explicit min/max: keep the range, but put ticks on round numbers */
-  const sx = i => n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1);
-  const sy = v => H - pad - (v - mn) / (mx - mn) * (H - 2 * pad);
-  const base = sy(Math.min(Math.max(0, mn), mx));
-  const f = x => +x.toFixed(1);
-  const ticks = []; if (step) for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) ticks.push(+v.toFixed(6)); else for (let k = 0; k <= 4; k++) ticks.push(mn + (mx - mn) * k / 4);
-
-  let svg = `<svg class="me-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false" aria-hidden="true">`;
-  svg += ticks.map(v => `<line class="grid" x1="0" x2="${W}" y1="${f(sy(v))}" y2="${f(sy(v))}"/>`).join('');
-  svg += `<line class="axis" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"/>`;
-  if (mn < 0 && mx > 0) svg += `<line class="zero" x1="0" x2="${W}" y1="${f(sy(0))}" y2="${f(sy(0))}"/>`;
-  series.forEach((s, si) => {
-    const gid = nid('me-g'), stepped = s.step ?? o.step, attrs = (s.signal ? ` data-signal="${s.signal}"` : '') + (s.alt ? ' data-alt' : '');
-    const showArea = s.area ?? ((o.area ?? true) && si === 0 && !s.alt);
-    const segs = []; let cur = [];
-    s.data.forEach((v, i) => { if (Number.isFinite(v)) cur.push([i, v]); else if (cur.length) { segs.push(cur); cur = []; } });
-    if (cur.length) segs.push(cur);
-    let g = `<g${attrs}><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sig);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--sig);stop-opacity:0"/></linearGradient></defs>`;
-    for (const seg of segs) {
-      if (seg.length === 1) { g += `<rect class="solo" x="${f(sx(seg[0][0]) - 3)}" y="${f(sy(seg[0][1]) - 3)}" width="6" height="6"/>`; continue; }
-      const d = seg.map(([i, v], k) => k === 0 ? `M${f(sx(i))},${f(sy(v))}` : stepped ? `H${f(sx(i))}V${f(sy(v))}` : `L${f(sx(i))},${f(sy(v))}`).join('');
-      if (showArea) g += `<path class="area" fill="url(#${gid})" d="${d}L${f(sx(seg[seg.length - 1][0]))},${f(base)}L${f(sx(seg[0][0]))},${f(base)}Z"/>`;
-      g += `<path class="line" d="${d}"/>`;
-    }
-    svg += g + '</g>';
-  });
-  if (!o.spark) {
-    for (let i = 0; i < n; i++) {
-      const tip = (o.labels ? o.labels[i] + ': ' : '') + series.map(s => (series.length > 1 && s.name ? s.name + ' ' : '') + (Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')).join(' · ');
-      svg += `<g class="col"><rect class="hit" x="${f(sx(i) - W / n / 2)}" y="0" width="${f(W / n)}" height="${H}"><title>${esc(tip)}</title></rect>`;
-      series.forEach(s => { if (Number.isFinite(s.data[i])) svg += `<rect class="pt"${s.signal ? ` data-signal="${s.signal}"` : ''}${s.alt ? ' data-alt' : ''} x="${f(sx(i) - 3)}" y="${f(sy(s.data[i]) - 3)}" width="6" height="6"/>`; });
-      svg += '</g>';
-    }
-  }
-  svg += '</svg>';
-
+  const hidden = new Set();
   const body = el('div', { class: 'me-chart-body' });
-  body.innerHTML = svg;
-  if (o.axis && !o.spark) {
-    const y = el('div', { class: 'me-chart-y', 'aria-hidden': 'true' });
-    ticks.forEach(v => { const sp = el('span', { text: fmt(v) }); sp.style.top = f(sy(v)) + 'px'; y.append(sp); });
-    body.prepend(y);
+  const live = !o.spark ? el('span', { class: 'me-sr', 'aria-live': 'polite' }) : null;
+  let yAxis = null;
+
+  function draw() {
+    const active = series.map((s, i) => ({ s, i })).filter(({ i }) => !hidden.has(i));
+    const vis = active.length ? active : [{ s: series[0], i: 0 }];
+    const allVis = vis.flatMap(({ s }) => s.data).filter(Number.isFinite);
+    const n = Math.max(...series.map(s => s.data.length));
+    const W = 600, H = 160, pad = o.spark ? 2 : 8;
+    let mn = o.min ?? Math.min(...allVis), mx = o.max ?? Math.max(...allVis), step = null;
+    if (o.axis && o.min == null && o.max == null && o.nice !== false) ({ min: mn, max: mx, step } = niceScale(mn, mx));
+    if (mn === mx) { mn -= 1; mx += 1; }
+    if (o.axis && step === null) step = niceScale(mn, mx).step;   /* explicit min/max: keep the range, but put ticks on round numbers */
+    const sx = i => n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1);
+    const sy = v => H - pad - (v - mn) / (mx - mn) * (H - 2 * pad);
+    const base = sy(Math.min(Math.max(0, mn), mx));
+    const f = x => +x.toFixed(1);
+    const ticks = []; if (step) for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) ticks.push(+v.toFixed(6)); else for (let k = 0; k <= 4; k++) ticks.push(mn + (mx - mn) * k / 4);
+
+    const svgAttrs = o.spark ? 'focusable="false" aria-hidden="true"' : `role="group" aria-label="${esc(o.caption || 'Chart')}"`;
+    let svg = `<svg class="me-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" ${svgAttrs}>`;
+    svg += ticks.map(v => `<line class="grid" x1="0" x2="${W}" y1="${f(sy(v))}" y2="${f(sy(v))}"/>`).join('');
+    svg += `<line class="axis" x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}"/>`;
+    if (mn < 0 && mx > 0) svg += `<line class="zero" x1="0" x2="${W}" y1="${f(sy(0))}" y2="${f(sy(0))}"/>`;
+    vis.forEach(({ s, i: si }) => {
+      const gid = nid('me-g'), stepped = s.step ?? o.step, attrs = (s.signal ? ` data-signal="${s.signal}"` : '') + (s.alt ? ' data-alt' : '');
+      const showArea = s.area ?? ((o.area ?? true) && si === 0 && !s.alt);
+      const segs = []; let cur = [];
+      s.data.forEach((v, i) => { if (Number.isFinite(v)) cur.push([i, v]); else if (cur.length) { segs.push(cur); cur = []; } });
+      if (cur.length) segs.push(cur);
+      let g = `<g${attrs}><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sig);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--sig);stop-opacity:0"/></linearGradient></defs>`;
+      for (const seg of segs) {
+        if (seg.length === 1) { g += `<rect class="solo" x="${f(sx(seg[0][0]) - 3)}" y="${f(sy(seg[0][1]) - 3)}" width="6" height="6"/>`; continue; }
+        const d = seg.map(([i, v], k) => k === 0 ? `M${f(sx(i))},${f(sy(v))}` : stepped ? `H${f(sx(i))}V${f(sy(v))}` : `L${f(sx(i))},${f(sy(v))}`).join('');
+        if (showArea) g += `<path class="area" fill="url(#${gid})" d="${d}L${f(sx(seg[seg.length - 1][0]))},${f(base)}L${f(sx(seg[0][0]))},${f(base)}Z"/>`;
+        g += `<path class="line" d="${d}"/>`;
+      }
+      svg += g + '</g>';
+    });
+    if (!o.spark) {
+      for (let i = 0; i < n; i++) {
+        const tip = (o.labels ? o.labels[i] + ': ' : '') + vis.map(({ s }) => (vis.length > 1 && s.name ? s.name + ' ' : '') + (Number.isFinite(s.data[i]) ? full(s.data[i]) + (o.unit || '') : 'no data')).join(' · ');
+        svg += `<g class="col"><rect class="hit" tabindex="${i === 0 ? '0' : '-1'}" role="button" aria-label="${esc(tip)}" data-i="${i}" x="${f(sx(i) - W / n / 2)}" y="0" width="${f(W / n)}" height="${H}"><title>${esc(tip)}</title></rect>`;
+        vis.forEach(({ s }) => { if (Number.isFinite(s.data[i])) svg += `<rect class="pt"${s.signal ? ` data-signal="${s.signal}"` : ''}${s.alt ? ' data-alt' : ''} x="${f(sx(i) - 3)}" y="${f(sy(s.data[i]) - 3)}" width="6" height="6"/>`; });
+        svg += '</g>';
+      }
+    }
+    svg += '</svg>';
+
+    body.innerHTML = svg;
+    if (o.axis && !o.spark) {
+      yAxis = el('div', { class: 'me-chart-y', 'aria-hidden': 'true' });
+      ticks.forEach(v => { const sp = el('span', { text: fmt(v) }); sp.style.top = f(sy(v)) + 'px'; yAxis.append(sp); });
+      body.prepend(yAxis);
+    }
+    if (!o.spark) {
+      const hits = $$('rect.hit', body);
+      hits.forEach((hit, i) => {
+        hit.addEventListener('focus', () => { hits.forEach(h => h.setAttribute('tabindex', h === hit ? '0' : '-1')); if (live) live.textContent = hit.getAttribute('aria-label') || ''; });
+        hit.addEventListener('keydown', e => {
+          const idx = { ArrowRight: Math.min(hits.length - 1, i + 1), ArrowLeft: Math.max(0, i - 1), Home: 0, End: hits.length - 1 }[e.key];
+          if (idx !== undefined && idx !== i) { e.preventDefault(); hits[idx].focus(); }
+        });
+      });
+    }
   }
+
+  const n = Math.max(...series.map(s => s.data.length));
+  if (!o.spark) host.setAttribute('role', 'group');
+  draw();
   host.append(body);
+  if (live) host.append(live);
   host.toggleAttribute('data-y', !!(o.axis && !o.spark));
   if (o.labels && !o.spark) {
     const idx = n <= 12 ? [...Array(n).keys()] : [...Array(6).keys()].map(k => Math.round(k * (n - 1) / 5));
     host.append(el('div', { class: 'me-chart-x', 'aria-hidden': 'true' }, ...idx.map(i => el('span', { text: o.labels[i] }))));
   }
   if (!o.spark && o.legend !== false && series.length > 1) {
-    host.append(el('ul', { class: 'me-legend' }, ...series.map(s => el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null, text: s.name || '' }))));
+    const ul = el('ul', { class: 'me-legend' });
+    series.forEach((s, si) => {
+      const li = el('li', { 'data-signal': s.signal, 'data-alt': s.alt ? '' : null });
+      if (o.legendToggle === false) { li.textContent = s.name || ''; }
+      else {
+        const b = el('button', { type: 'button', 'aria-pressed': 'true', text: s.name || `Series ${si + 1}` });
+        b.addEventListener('click', () => {
+          if (!hidden.has(si) && series.length - hidden.size <= 1) return;   // keep at least one series visible
+          hidden.has(si) ? hidden.delete(si) : hidden.add(si);
+          b.setAttribute('aria-pressed', String(!hidden.has(si)));
+          li.toggleAttribute('data-off', hidden.has(si));
+          draw();
+          fire(host, 'me-legend', { index: si, name: s.name, visible: !hidden.has(si) });
+        });
+        li.append(b);
+      }
+      ul.append(li);
+    });
+    host.append(ul);
   }
   if (o.table && !o.spark) {   /* text alternative for assistive tech */
     host.setAttribute('role', 'group');
@@ -130,18 +173,24 @@ function chart(host, input, o = {}) {
 
 /* ---------------------------------------------------------------- popover */
 function popover(pop, anchor, { sameWidth = false } = {}) {
+  const vv = window.visualViewport;
   const place = () => {
     const r = anchor.getBoundingClientRect();
-    if (sameWidth) pop.style.width = r.width + 'px';
-    const h = pop.offsetHeight, w = pop.offsetWidth, below = innerHeight - r.bottom, above = r.top;
+    const vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
+    const ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0;
+    if (sameWidth) pop.style.width = Math.min(r.width, vw - 8) + 'px';
+    const below = oy + vh - r.bottom, above = r.top - oy;
+    const avail = Math.max(120, Math.max(below, above) - 8);
+    pop.style.maxHeight = avail + 'px';
+    const h = Math.min(pop.offsetHeight, avail), w = Math.min(pop.offsetWidth, vw - 8);
     const top = below < h + 8 && above > below ? r.top - h - 4 : r.bottom + 4;
-    pop.style.top = Math.max(4, top) + 'px';
-    pop.style.left = Math.max(4, Math.min(r.left, innerWidth - w - 4)) + 'px';
+    pop.style.top = Math.max(oy + 4, Math.min(top, oy + vh - h - 4)) + 'px';
+    pop.style.left = Math.max(ox + 4, Math.min(r.left, ox + vw - w - 4)) + 'px';
   };
   return {
     isOpen: () => pop.matches(':popover-open'),
-    open() { if (!pop.matches(':popover-open')) pop.showPopover(); place(); addEventListener('scroll', place, true); addEventListener('resize', place); },
-    close() { if (pop.matches(':popover-open')) pop.hidePopover(); removeEventListener('scroll', place, true); removeEventListener('resize', place); },
+    open() { if (!pop.matches(':popover-open')) pop.showPopover(); place(); addEventListener('scroll', place, true); addEventListener('resize', place); vv?.addEventListener('resize', place); vv?.addEventListener('scroll', place); },
+    close() { if (pop.matches(':popover-open')) pop.hidePopover(); removeEventListener('scroll', place, true); removeEventListener('resize', place); vv?.removeEventListener('resize', place); vv?.removeEventListener('scroll', place); },
     place,
   };
 }
@@ -282,8 +331,6 @@ function palette(dlg, o = {}) {
 }
 
 /* -------------------------------------------------------------- date picker */
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const p2 = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const sameDay = (a, b) => a && b && iso(a) === iso(b);
@@ -295,6 +342,12 @@ function parseDate(s) {
 
 function datepicker(input, o = {}) {
   const anchor = input.closest('.me-anchor'), withTime = o.time ?? input.hasAttribute('data-time'), ws = o.weekStart ?? 1, step = o.minuteStep || 5;
+  const locale = o.locale || input.dataset.locale || input.closest('[lang]')?.lang || document.documentElement.lang || navigator.language || 'en-GB';
+  const monthFmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+  const dayFmt = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dowLong = new Intl.DateTimeFormat(locale, { weekday: 'long' }), dowShort = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  // 2023-01-01 was a Sunday, so day 1 + dn maps 0..6 -> Sun..Sat in any locale
+  const dowNames = Array.from({ length: 7 }, (_, dn) => { const ref = new Date(2023, 0, 1 + dn); return { long: dowLong.format(ref), short: dowShort.format(ref) }; });
   const min = parseDate(o.min || input.dataset.min), max = parseDate(o.max || input.dataset.max);
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
   const clamp = d => min && d < min ? new Date(min) : max && d > max ? new Date(max) : d;
@@ -322,16 +375,16 @@ function datepicker(input, o = {}) {
 
   const out = d => iso(d) + (withTime ? ` ${p2(+hSel.value)}:${p2(+mSel.value)}` : '');
   function render(focus) {
-    title.textContent = `${MONTHS[view.getMonth()]} ${view.getFullYear()}`;
+    title.textContent = monthFmt.format(view);
     const first = new Date(view.getFullYear(), view.getMonth(), 1), off = (first.getDay() - ws + 7) % 7;
-    const head = el('tr', {}); for (let i = 0; i < 7; i++) { const dn = (ws + i) % 7; head.append(el('th', { scope: 'col', abbr: DOW[dn], text: DOW[dn].slice(0, 2) })); }
+    const head = el('tr', {}); for (let i = 0; i < 7; i++) { const dn = (ws + i) % 7; head.append(el('th', { scope: 'col', abbr: dowNames[dn].long, text: dowNames[dn].short })); }
     const tb = el('tbody');
     for (let r = 0; r < 6; r++) {
       const tr = el('tr', { role: 'row' });
       for (let c = 0; c < 7; c++) {
         const d = new Date(view.getFullYear(), view.getMonth(), 1 - off + r * 7 + c), key = iso(d);
         const dis = (min && d < min) || (max && d > max);
-        const b = el('button', { type: 'button', class: 'me-cal-day', 'data-date': key, tabindex: key === iso(act) ? '0' : '-1', 'aria-label': d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), text: d.getDate() });
+        const b = el('button', { type: 'button', class: 'me-cal-day', 'data-date': key, tabindex: key === iso(act) ? '0' : '-1', 'aria-label': dayFmt.format(d), text: d.getDate() });
         if (d.getMonth() !== view.getMonth()) b.setAttribute('data-out', '');
         if (sameDay(d, today())) b.setAttribute('aria-current', 'date');
         if (dis) b.disabled = true;
@@ -431,9 +484,11 @@ function tabsOverflow(t) {
 }
 
 /* -------------------------------------------------------------------- tree */
-/* nodes: [{label, children, open, id}] */
+/* nodes: [{label, children, open, id}] ; opts: { multi, onSelect } */
 function tree(root, nodes, o = {}) {
+  const multi = !!o.multi;
   root.setAttribute('role', 'tree'); root.classList.add('me-tree'); root.replaceChildren();
+  if (multi) root.setAttribute('aria-multiselectable', 'true'); else root.removeAttribute('aria-multiselectable');
   const build = (list, ul, level) => list.forEach(n => {
     const li = el('li', { role: 'treeitem', 'aria-level': level, 'aria-selected': 'false', tabindex: '-1' }); li._n = n;
     const row = el('span', { class: 'me-tree-row' }, el('span', { class: 'me-tree-twist', 'aria-hidden': 'true' }), el('span', { text: n.label }));
@@ -445,8 +500,18 @@ function tree(root, nodes, o = {}) {
   const all = () => $$('[role=treeitem]', root);
   const visible = () => all().filter(li => { let p = li.parentElement.closest('[role=treeitem]'); while (p) { if (p.getAttribute('aria-expanded') !== 'true') return false; p = p.parentElement.closest('[role=treeitem]'); } return true; });
   const focusItem = li => { all().forEach(x => x.tabIndex = -1); li.tabIndex = 0; li.focus(); };
-  const select = li => { all().forEach(x => x.setAttribute('aria-selected', String(x === li))); o.onSelect?.(li._n); fire(root, 'me-select', li._n); };
+  const selected = () => all().filter(x => x.getAttribute('aria-selected') === 'true').map(x => x._n);
+  const select = li => {
+    if (multi) {
+      li.setAttribute('aria-selected', String(li.getAttribute('aria-selected') !== 'true'));
+      const sel = selected(); o.onSelect?.(sel); fire(root, 'me-select', sel);
+    } else {
+      all().forEach(x => x.setAttribute('aria-selected', String(x === li)));
+      o.onSelect?.(li._n); fire(root, 'me-select', li._n);
+    }
+  };
   const toggle = (li, on) => { if (li.hasAttribute('aria-expanded')) li.setAttribute('aria-expanded', String(on ?? li.getAttribute('aria-expanded') !== 'true')); };
+  let buf = '', bufT = 0;
   (all()[0]).tabIndex = 0;
   root.addEventListener('click', e => { const row = e.target.closest('.me-tree-row'); if (!row) return; const li = row.parentElement; focusItem(li); select(li); toggle(li); });
   root.addEventListener('keydown', e => {
@@ -458,9 +523,16 @@ function tree(root, nodes, o = {}) {
       [prevKey(e)]: () => open === 'true' ? toggle(li, false) : (li.parentElement.closest('[role=treeitem]') && focusItem(li.parentElement.closest('[role=treeitem]'))),
       Enter: () => { select(li); toggle(li); }, ' ': () => { select(li); toggle(li); },
     }[e.key];
-    if (k) { e.preventDefault(); k(); }
+    if (k) { e.preventDefault(); buf = ''; clearTimeout(bufT); k(); return; }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      clearTimeout(bufT); buf += e.key.toLowerCase(); bufT = setTimeout(() => { buf = ''; }, 600);
+      const find = q => { const st = q.length === 1 ? i + 1 : i; return [...v.slice(st), ...v.slice(0, st)].find(x => x._n.label.toLowerCase().startsWith(q)); };
+      let match = find(buf);
+      if (!match && buf.length > 1) { buf = e.key.toLowerCase(); match = find(buf); }
+      if (match) { e.preventDefault(); focusItem(match); }
+    }
   });
-  return { select: id => { const li = all().find(x => x._n.id === id); if (li) { select(li); focusItem(li); } } };
+  return { select: id => { const li = all().find(x => x._n.id === id); if (li) { select(li); focusItem(li); } }, selected };
 }
 
 /* ----------------------------------------------------------------- toolbar */

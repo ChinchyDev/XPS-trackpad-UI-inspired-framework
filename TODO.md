@@ -72,7 +72,7 @@ Decision: a combination. **Lit thumb (B)** is the default for most content and t
 ### 1A notes (all built; behaviour lives in `edgelit.js`, styles in `edgelit.css` sections 10e-10m)
 - Everything is in garden: Telemetry (charts), Components view (date/time, combobox, multi-select, tag input, upload, tree, toolbar, wizard, tabs overflow). Also wired into real flows: bed form (crop combobox, harvest date, photo), task due date, global search suggestions, Ctrl+K palette.
 - Popovers are top-layer and mounted inside an open `<dialog>` (otherwise a modal makes them inert).
-- Follow-ups: mobile pass on the popovers (date picker and listbox on phones), `Intl` locale for the calendar (en-GB hard-coded), upload progress / real network upload, tree multi-select + typeahead, chart legend toggling and keyboard-reachable data points, bar chart variants (stacked, negative).
+- Follow-ups: upload progress / real network upload, bar chart variants (stacked, negative) *(done: mobile popover `visualViewport` clamping, `Intl` calendar locale, chart legend toggling & keyboard-reachable data points, tree multi-select + typeahead)*
 
 ## 2. TESTING (done, run `npm test`)
 - `tests/garden.spec.js`: behaviour of every garden view + the design rules, desktop and phone (`@responsive`)
