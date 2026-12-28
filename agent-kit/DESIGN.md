@@ -24,7 +24,7 @@ The options in this kit are **choices for the developer to make, not features to
 |---|---|---|
 | Theme | `dark`, `light`, or a preset (`midnight`, `paper`, `contrast`) | `dark` |
 | Should users be able to change theme? | no / yes (which themes) | no. Fixed `data-theme`, no `data-edgelit-themes`, no picker |
-| Font pairing | Editorial (Cormorant + Jost), Studio (Saira + Inter + JetBrains Mono) | Editorial |
+| Font pairing | Studio (Saira + Inter + JetBrains Mono), Editorial (Cormorant + Jost, opt-in via `data-font="editorial"`) | Studio |
 | Accent | stock cyan, a preset (`violet`, `magenta`, `lime`, `moss`), or a brand colour seed | stock cyan |
 | Density | `default`, `compact`, `roomy`, `spacious` | `default` |
 | Layout | own design / another skill's layout / a shipped template (once templates exist) | own design, no template |
@@ -111,8 +111,9 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 | `--control-h` | `36px` |
 | `--ease` | `cubic-bezier(.16,1,.3,1)` |
 | `--dur` | `.25s` |
-| `--font-ui` | `"Jost", "Futura", "Century Gothic", "Avenir Next", "Segoe UI", sans-serif` |
-| `--font-display` | `"Cormorant Garamond", "Cormorant", "Iowan Old Style", "Palatino Linotype", Georgia, serif` |
+| `--font-ui` | `"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif` |
+| `--font-display` | `"Saira", "Inter", system-ui, sans-serif` |
+| `--font-mono` | `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` |
 | `--text-xs` | `10px` |
 | `--text-sm` | `11px` |
 | `--text` | `12px` |
@@ -211,7 +212,7 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 
 ## 5. Typography, space, motion
 
-- **UI:** Jost (`--font-ui`), weights 300 to 600. **Titles, big figures, brand:** Cormorant Garamond (`--font-display`), weights 500 to 700.
+- **UI:** Inter (`--font-ui`, Studio default). **Titles, big figures, brand:** Saira (`--font-display`). **Data / code:** JetBrains Mono (`--font-mono`). Opt-in Editorial pairing (`data-font="editorial"`): Jost + Cormorant Garamond.
 - **Fonts are self-hosted** (in `fonts/fonts.css`) for offline use and privacy. Google Fonts is **opt-in only** for potentially better rendering on certain devices. To opt-in, add these links BEFORE `edgelit.css` in your HTML `<head>`:
   ```html
   <link rel="preconnect" href="https://fonts.googleapis.com">

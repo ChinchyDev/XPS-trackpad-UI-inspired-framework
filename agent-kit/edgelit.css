@@ -54,14 +54,18 @@
      the components layer (below) because they must beat the component rules they cancel. */
   [data-motion="calm"] { --dur: .12s; }
 
-  /* font defaults on any ancestor:
-       editorial (default) — Cormorant Garamond + Jost (architectural / luxury, self-hosted)
-       studio    (opt-in)  — Saira (display/KPI) + Inter (UI/body) + JetBrains Mono (data) */
-  :root { --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  /* font presets on any ancestor:
+       studio    (default) — Saira (display/KPI) + Inter (UI/body) + JetBrains Mono (data, self-hosted)
+       editorial (opt-in)  — Cormorant Garamond + Jost (dashboard / architectural serif, self-hosted) */
   [data-font="studio"] {
     --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --font-display: "Saira", "Inter", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  [data-font="editorial"] {
+    --font-ui: "Jost", "Futura", "Century Gothic", "Avenir Next", "Segoe UI", sans-serif;
+    --font-display: "Cormorant Garamond", "Cormorant", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   /* signal scopes: set one attribute, whole component re-colours */

@@ -71,13 +71,18 @@
   "font": {
     "ui": {
       "$type": "fontFamily",
-      "$value": "\"Jost\", \"Futura\", \"Century Gothic\", \"Avenir Next\", \"Segoe UI\", sans-serif",
-      "$description": "geometric, luxe, quiet"
+      "$value": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+      "$description": "clean, soft UI sans (Studio default)"
     },
     "display": {
       "$type": "fontFamily",
-      "$value": "\"Cormorant Garamond\", \"Cormorant\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, serif",
-      "$description": "titles and big figures"
+      "$value": "\"Saira\", \"Inter\", system-ui, sans-serif",
+      "$description": "titles and big figures (Studio default)"
+    },
+    "mono": {
+      "$type": "fontFamily",
+      "$value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      "$description": "data, code, and tabular readouts"
     }
   },
   "text": {

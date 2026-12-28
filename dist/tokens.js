@@ -23,8 +23,9 @@ module.exports = {
     "ease": "cubic-bezier(.16,1,.3,1)",
     "dur": ".25s",
     "font": {
-      "ui": "\"Jost\", \"Futura\", \"Century Gothic\", \"Avenir Next\", \"Segoe UI\", sans-serif",
-      "display": "\"Cormorant Garamond\", \"Cormorant\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, serif"
+      "ui": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+      "display": "\"Saira\", \"Inter\", system-ui, sans-serif",
+      "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
     },
     "text": {
       "xs": "10px",
@@ -509,8 +510,9 @@ module.exports = {
     "--control-h": "36px",
     "--ease": "cubic-bezier(.16,1,.3,1)",
     "--dur": ".25s",
-    "--font-ui": "\"Jost\", \"Futura\", \"Century Gothic\", \"Avenir Next\", \"Segoe UI\", sans-serif",
-    "--font-display": "\"Cormorant Garamond\", \"Cormorant\", \"Iowan Old Style\", \"Palatino Linotype\", Georgia, serif",
+    "--font-ui": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+    "--font-display": "\"Saira\", \"Inter\", system-ui, sans-serif",
+    "--font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
     "--text-xs": "10px",
     "--text-sm": "11px",
     "--text": "12px",

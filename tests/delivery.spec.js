@@ -72,11 +72,11 @@ test.describe('design tokens (W3C DTCG)', () => {
   test('generated CSS holds the same primitives the framework used before, per theme', async ({ page }) => {
     for (const [theme, hash] of [['dark', '#app'], ['light', '#app-light']]) {
       await page.goto('about:blank'); await page.goto(url('garden.html', hash));
-      const v = await page.evaluate(() => { const s = getComputedStyle(document.documentElement), g = n => s.getPropertyValue(n).trim(); return { canvas: g('--color-canvas'), panel: g('--color-panel'), accent: g('--accent'), rgb: g('--accent-rgb'), radius: g('--radius-float'), space: g('--space-4'), ui: g('--font-ui').slice(0, 6), glow: g('--glow-strength'), elev: g('--elev-1') }; });
+      const v = await page.evaluate(() => { const s = getComputedStyle(document.documentElement), g = n => s.getPropertyValue(n).trim(); return { canvas: g('--color-canvas'), panel: g('--color-panel'), accent: g('--accent'), rgb: g('--accent-rgb'), radius: g('--radius-float'), space: g('--space-4'), ui: g('--font-ui').slice(0, 7), glow: g('--glow-strength'), elev: g('--elev-1') }; });
       expect(v.canvas).toBe(theme === 'dark' ? '#14171d' : '#dadee3');
       expect(v.accent).toBe(theme === 'dark' ? '#22d3ee' : '#0e7490');
       expect(v.rgb).toBe(theme === 'dark' ? '34 211 238' : '14 116 144');
-      expect(v.radius).toBe('4px'); expect(v.space).toBe('16px'); expect(v.ui).toBe('"Jost"'); expect(v.glow).toBe(theme === 'dark' ? '1' : '0');
+      expect(v.radius).toBe('4px'); expect(v.space).toBe('16px'); expect(v.ui).toBe('"Inter"'); expect(v.glow).toBe(theme === 'dark' ? '1' : '0');
     }
   });
   test('the JSON and JS outputs carry both themes and a flat cssVars map', () => {
@@ -258,5 +258,44 @@ test.describe('container queries', () => {
     await page.evaluate(() => { document.querySelector('#user-tabs').closest('.me-nav').style.width = '500px'; });
     const narrow = await page.locator('#user-tabs .me-tab').first().evaluate(e => getComputedStyle(e).paddingInlineStart);
     expect([wide, narrow]).toEqual(['24px', '16px']);
+  });
+});
+
+test.describe('single-file bundle (dist/edgelit.css)', () => {
+  const zlib = require('zlib');
+  const { build: buildBundle } = require('../scripts/build-bundle');
+
+  test('dist/edgelit.css is current, has zero @import rules, preserves layer order, and stays under 30 KB gzipped', () => {
+    const { css: expected } = buildBundle();
+    const actual = read('dist/edgelit.css');
+    expect(actual).toBe(expected);
+    expect(actual).not.toMatch(/@import\s+/);
+    const tree = postcss.parse(actual);
+    const first = tree.nodes.find(n => n.type === 'atrule' && n.name === 'layer');
+    expect(first.params.replace(/\s+/g, '')).toBe('reset,tokens,base,components,utilities');
+    const gz = zlib.gzipSync(Buffer.from(actual), { level: 9 }).length;
+    expect(gz).toBeLessThan(30 * 1024);
+  });
+
+  test('dist/edgelit.css renders identical theme tokens and button styles to edgelit.css in dark and light', async ({ page }) => {
+    const measure = async (href, theme) => {
+      await page.setContent(`<!doctype html><html data-theme="${theme}"><head><base href="${url('index.html')}"><link rel="stylesheet" href="${href}"></head><body class="me"><button class="me-btn me-btn--primary">Go</button></body></html>`);
+      await page.waitForLoadState('networkidle');
+      return page.evaluate(() => {
+        const rs = getComputedStyle(document.documentElement);
+        const bs = getComputedStyle(document.querySelector('.me-btn'));
+        return {
+          canvas: rs.getPropertyValue('--color-canvas').trim(),
+          accent: rs.getPropertyValue('--accent').trim(),
+          text: rs.getPropertyValue('--text').trim(),
+          bg: bs.backgroundColor,
+          border: bs.borderTopColor,
+          radius: bs.borderTopLeftRadius,
+        };
+      });
+    };
+    for (const theme of ['dark', 'light']) {
+      expect(await measure('dist/edgelit.css', theme)).toEqual(await measure('edgelit.css', theme));
+    }
   });
 });

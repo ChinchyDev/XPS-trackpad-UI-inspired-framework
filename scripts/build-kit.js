@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..'), out = path.join(root, 'agent-kit');
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 const FILES = ['edgelit.css', 'edgelit.js', 'edgelit-elements.js', 'edgelit-icons.js', 'edgelit-icons-extended.js', 'icons/sprite.svg', 'icons/sprite-extended.svg',
-  'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/accents.css', 'dist/tailwind.preset.js',
+  'dist/edgelit.css', 'dist/tokens.css', 'dist/tokens.json', 'dist/tokens.js', 'dist/fallback.css', 'dist/accents.css', 'dist/tailwind.preset.js',
   'fonts/fonts.css', 'fonts/jost-latin.woff2', 'fonts/jost-latin-ext.woff2', 'fonts/cormorant-garamond-latin.woff2', 'fonts/cormorant-garamond-latin-ext.woff2',
   'fonts/saira-latin.woff2', 'fonts/saira-latin-ext.woff2', 'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2', 'fonts/jetbrains-mono-latin.woff2', 'fonts/jetbrains-mono-latin-ext.woff2',
   'fonts/OFL-Jost.txt', 'fonts/OFL-Cormorant.txt', 'fonts/OFL-Saira.txt', 'fonts/OFL-Inter.txt', 'fonts/OFL-JetBrainsMono.txt',
@@ -68,6 +68,9 @@ function build(variant = 'kit') {
     // Remove the Google Fonts comment block (from "/* Google Fonts" to "*/")
     css = css.replace(/\/\* Google Fonts[\s\S]*?\*\//g, '');
     files.set('edgelit.css', Buffer.from(css));
+    // Release bundle omits self-hosted @font-face rules since release zip ships without fonts/
+    const { build: buildBundle } = require('./build-bundle');
+    files.set('dist/edgelit.css', Buffer.from(buildBundle({ includeFonts: false }).css));
   }
   files.set('DESIGN.md', design);
   if (!online) { files.set('README.md', rd('kit-src/README.md')); files.set('LICENSE-FONTS.md', rd('kit-src/LICENSE-FONTS.md')); }

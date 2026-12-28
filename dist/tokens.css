@@ -15,8 +15,9 @@
   --control-h: 36px;   /* Default control height. Density and touch overrides stay in edgelit.css. */
   --ease: cubic-bezier(.16,1,.3,1);
   --dur: .25s;
-  --font-ui: "Jost", "Futura", "Century Gothic", "Avenir Next", "Segoe UI", sans-serif;   /* geometric, luxe, quiet */
-  --font-display: "Cormorant Garamond", "Cormorant", "Iowan Old Style", "Palatino Linotype", Georgia, serif;   /* titles and big figures */
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;   /* clean, soft UI sans (Studio default) */
+  --font-display: "Saira", "Inter", system-ui, sans-serif;   /* titles and big figures (Studio default) */
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;   /* data, code, and tabular readouts */
   --text-xs: 10px;
   --text-sm: 11px;
   --text: 12px;
