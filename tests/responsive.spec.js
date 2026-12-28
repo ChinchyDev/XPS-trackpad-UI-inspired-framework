@@ -74,3 +74,47 @@ test.describe('adaptive .me-shell @responsive', () => {
     }
   });
 });
+
+test.describe('component container reflow & sticky-col @responsive', () => {
+  test('pie stacks legend below donut inside narrow (<340px) container', async ({ page }) => {
+    await loadLab(page, '<div style="width:300px;padding:12px" class="me-panel"><div id="p"></div></div>');
+    await page.evaluate(() => {
+      ME.pie(document.getElementById('p'), [
+        { name: 'Tuition', value: 4200 },
+        { name: 'Lab Fees', value: 800, signal: 'ok' },
+        { name: 'Overdue', value: 300, signal: 'err' }
+      ], { donut: true, unit: '$' });
+    });
+    const body = await page.locator('.me-pie-body').boundingBox();
+    const side = await page.locator('.me-pie-side').boundingBox();
+    expect(side.y).toBeGreaterThanOrEqual(body.y + body.height - 2);
+  });
+
+  test('segmented control scrolls internally instead of overflowing narrow 360px viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await loadLab(page, '<div style="padding:12px"><div class="me-segmented" role="group" aria-label="View">' +
+      '<button aria-pressed="true">Overview</button><button aria-pressed="false">Statements</button>' +
+      '<button aria-pressed="false">Transactions</button><button aria-pressed="false">Scholarships</button>' +
+      '<button aria-pressed="false">Receipts</button></div></div>');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test('table[data-sticky-col] pins first column in LTR and RTL with opaque surface', async ({ page }) => {
+    const tblHtml = '<div class="me-table-wrap" id="tw" style="width:320px"><table class="me-table" data-sticky-col>' +
+      '<thead><tr><th scope="col">ID</th><th scope="col">Student</th><th scope="col">Faculty</th><th scope="col">Billed</th><th scope="col">Paid</th><th scope="col">Balance</th></tr></thead>' +
+      '<tbody><tr><td>TEA-0142</td><td>Nadia Chen</td><td>Computing &amp; AI</td><td>$6,920.00</td><td>$4,910.00</td><td>$2,010.00</td></tr></tbody></table></div>';
+    await loadLab(page, tblHtml);
+    const before = await page.locator('tbody td').first().boundingBox();
+    await page.evaluate(() => { document.getElementById('tw').scrollLeft = 220; });
+    const after = await page.locator('tbody td').first().boundingBox();
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(2);
+    const bg = await page.locator('tbody td').first().evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+
+    // RTL: first column pins to right edge
+    await page.evaluate(() => { document.documentElement.dir = 'rtl'; document.getElementById('tw').scrollLeft = -220; });
+    const rtlSticky = await page.locator('tbody td').first().evaluate(el => getComputedStyle(el).position);
+    expect(rtlSticky).toBe('sticky');
+  });
+});
