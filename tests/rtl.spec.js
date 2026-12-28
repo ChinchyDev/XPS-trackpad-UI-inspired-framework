@@ -27,6 +27,19 @@ test.describe('source', () => {
     const bad = []; tree.walkDecls('border-radius', d => { const p = d.value.trim().split(/\s+(?![^(]*\))/); if (p.length === 4 && !p.every(x => x === p[0])) bad.push(d.parent.selector); });
     expect(bad).toEqual([]);
   });
+  test('no asymmetric 4-value padding or margin that would not mirror', () => {
+    const bad = [];
+    tree.walkDecls(/^(padding|margin)$/, d => {
+      const p = d.value.trim().split(/\s+(?![^(]*\))/);
+      if (p.length === 4 && p[1] !== p[3]) bad.push(`${d.parent.selector} { ${d.prop}: ${d.value} }`);
+    });
+    expect(bad).toEqual([]);
+  });
+  test('horizontal-rail rules in edgelit.css stay in sync with scripts/build-rails.js', () => {
+    const { update } = require('../scripts/build-rails');
+    const src = read('edgelit.css');
+    expect(update(src)).toBe(src);
+  });
   test('--dir is 1 in LTR and -1 in RTL', async ({ page }) => {
     await page.goto(url('garden.html', '#app'));
     expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--dir').trim())).toBe('1');
@@ -59,6 +72,60 @@ test.describe('layout mirrors', () => {
     expect(pos).toContain('100%');   // LTR: 0%
     await page.goto('about:blank'); await page.goto(url('garden.html', '#app'));
     expect(await page.locator('.me-rail').first().locator('[aria-current=page]').evaluate(e => getComputedStyle(e, '::before').backgroundPositionX)).toContain('0%');
+  });
+  test('.me-lit left/right edges mirror in RTL', async ({ page }) => {
+    const readPos = async (hash) => {
+      await page.goto('about:blank');
+      await page.goto(url('garden.html', hash));
+      return page.evaluate(() => {
+        const el = document.createElement('div');
+        el.className = 'me-lit';
+        el.setAttribute('data-lit', 'l r');
+        document.body.appendChild(el);
+        const pos = getComputedStyle(el, '::before').backgroundPositionX.split(',').map(s => s.trim());
+        el.remove();
+        // --lit-bg layers: [0]=t, [1]=b, [2]=l, [3]=r, [4]=wt, [5]=wb
+        return { l: pos[2], r: pos[3] };
+      });
+    };
+    const ltr = await readPos('#app');
+    expect(ltr.l).toBe('0%');
+    expect(ltr.r).toBe('100%');
+    const rtlPos = await readPos('#app-rtl');
+    expect(rtlPos.l).toBe('100%');
+    expect(rtlPos.r).toBe('0%');
+  });
+  test('.me-split radial-gradient anchors and shadow offsets mirror in RTL', async ({ page }) => {
+    const readSplit = async (hash) => {
+      await page.goto('about:blank');
+      await page.goto(url('garden.html', hash));
+      return page.evaluate(() => {
+        const wrap = document.createElement('div');
+        wrap.className = 'me-split';
+        wrap.setAttribute('data-chosen', 'l');
+        wrap.innerHTML = '<button aria-pressed="true">Accept</button><button aria-pressed="true">Cancel</button>';
+        document.body.appendChild(wrap);
+        const [b1, b2] = wrap.querySelectorAll('button');
+        const res = {
+          b1Bg: getComputedStyle(b1).backgroundImage,
+          b2Bg: getComputedStyle(b2).backgroundImage,
+          b1Shadow: getComputedStyle(b1, '::after').boxShadow,
+          b2Shadow: getComputedStyle(b2, '::after').boxShadow,
+          divShadow: getComputedStyle(wrap, '::after').boxShadow,
+        };
+        wrap.remove();
+        return res;
+      });
+    };
+    const ltr = await readSplit('#app');
+    const rtlSplit = await readSplit('#app-rtl');
+    expect(ltr.b1Bg).toMatch(/at 100% 50%/);
+    expect(rtlSplit.b1Bg).toMatch(/at 0% 50%/);
+    expect(ltr.b2Bg).toMatch(/at 0% 50%/);
+    expect(rtlSplit.b2Bg).toMatch(/at 100% 50%/);
+    expect(rtlSplit.b1Shadow).not.toBe(ltr.b1Shadow);
+    expect(rtlSplit.b2Shadow).not.toBe(ltr.b2Shadow);
+    expect(rtlSplit.divShadow).not.toBe(ltr.divShadow);
   });
   test('the switch thumb travels toward the start when on, and the on state leaves its trail behind', async ({ page }) => {
     await rtl(page, '#app-irrigation');

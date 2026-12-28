@@ -113,6 +113,19 @@ Machine-readable: `tokens.json` (W3C DTCG-derived), `tokens.css`, `tailwind.pres
 | `--dur` | `.25s` |
 | `--font-ui` | `"Jost", "Futura", "Century Gothic", "Avenir Next", "Segoe UI", sans-serif` |
 | `--font-display` | `"Cormorant Garamond", "Cormorant", "Iowan Old Style", "Palatino Linotype", Georgia, serif` |
+| `--text-xs` | `10px` |
+| `--text-sm` | `11px` |
+| `--text` | `12px` |
+| `--text-md` | `13px` |
+| `--text-lg` | `15px` |
+| `--text-xl` | `17px` |
+| `--text-stat` | `34px` |
+| `--track-tight` | `0.005em` |
+| `--track` | `0.02em` |
+| `--track-ui` | `0.1em` |
+| `--track-wide` | `0.12em` |
+| `--track-display` | `0.14em` |
+| `--track-label` | `0.15em` |
 | `--z-sticky` | `10` |
 | `--z-dropdown` | `100` |
 | `--z-modal` | `200` |

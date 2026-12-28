@@ -1,0 +1,43 @@
+{
+  "$description": "High-contrast stroke overrides emitted inside @media (prefers-contrast: more) in dist/tokens.css.",
+  "dark": {
+    "stroke": {
+      "divider": {
+        "$type": "color",
+        "$value": "rgba(255,255,255,.4)"
+      },
+      "divider-hover": {
+        "$type": "color",
+        "$value": "rgba(255,255,255,.7)"
+      },
+      "control": {
+        "$type": "color",
+        "$value": "rgba(255,255,255,.8)"
+      }
+    },
+    "tick-idle": {
+      "$type": "color",
+      "$value": "rgba(255,255,255,.8)"
+    }
+  },
+  "light": {
+    "stroke": {
+      "divider": {
+        "$type": "color",
+        "$value": "rgba(0,0,0,.5)"
+      },
+      "divider-hover": {
+        "$type": "color",
+        "$value": "rgba(0,0,0,.8)"
+      },
+      "control": {
+        "$type": "color",
+        "$value": "rgba(0,0,0,.85)"
+      }
+    },
+    "tick-idle": {
+      "$type": "color",
+      "$value": "rgba(0,0,0,.85)"
+    }
+  }
+}

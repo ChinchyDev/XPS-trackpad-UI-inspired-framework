@@ -33,7 +33,7 @@ Should fields get a second focus cue so they meet WCAG 2.4.13. D...YES
 - [x] Light-mode lighting review pass: lit-edge wash cut to 6% in light (it read as a smudge), calendar disabled days no longer struck through, axis ticks on round numbers, upload zone layout. Re-review by eye after the next round
 - [x] Rails lie on their side by CSS container query (`.me-side` >= 280px, footer group >= 140px). `data-axis="x"` remains as a manual override. No JS
 - [x] Removed legacy `me-scan`; the busy split button now orbits like a busy button (rule 7); `tests/animations.json` in sync
-- Follow-up: the horizontal-rail rules now exist in three copies (data-axis, two container blocks). A build step (1D) should generate them from one source
+- [x] Follow-up: the horizontal-rail rules are now generated from one source via `scripts/build-rails.js` (`npm run build:rails`, checked in `npm run check:build` and `tests/rtl.spec.js`)
 
 ### 1C. Icons (done; tests in `tests/icons.spec.js`)
 - [x] 46 icons drawn (the 9 + telemetry + components, plus 35 new): navigation, actions, direction, status, time / weather / garden. 16px grid, 1.25 stroke, square caps, mitre joins, straight segments only (no circles, arcs or curves), exactly one lit segment each via `--ico-l`
@@ -65,7 +65,7 @@ Decision: a combination. **Lit thumb (B)** is the default for most content and t
 - [x] **color-mix() fallback**: `dist/fallback.css` (generated) re-emits every alpha `color-mix` as `rgb(var(--x-rgb) / P)` under `@supports not`, including custom properties. A test forces it on and checks it looks identical to color-mix
 - [x] **Visual regression** (was on the "still to add" list): 50+ baselines (dark, light, RTL, phone, fallback forced on); the safety net for all of the above
 - Real findings the gate and tests produced: light **OK** and **warning** light-bar colours were 2.79:1 and 2.36:1 (below 3:1), now darkened just enough; the scroller corner piece drew a dark square in every modal; the phone nav strip scroll depended on font load timing
-- Follow-ups: prefers-contrast stroke overrides are still hand-written (move into a `contrast` token set); RTL leftovers: `.me-lit` left/right edges, split-footer corner radii and gradient positions, non-inset shadow offsets, radial-gradient anchors; the horizontal-rail rules exist in three copies (generate them in the build); typography scale (sizes, tracking) is not tokenised yet; a single `dist/edgelit.css` bundle (inline the imports) belongs to Release packaging
+- Follow-ups: a single `dist/edgelit.css` bundle (inline the imports) belongs to Release packaging *(done: `prefers-contrast` stroke overrides moved to `tokens/contrast.tokens.json`; typography sizes `--text-*` and tracking `--track-*` tokenised in `tokens/core.tokens.json`; RTL leftovers for `.me-lit`, `.me-split` radii/radial-gradients/shadows, asymmetric padding, and generated horizontal-rail rules)*
 
 ---
 

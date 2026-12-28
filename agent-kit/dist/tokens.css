@@ -17,6 +17,19 @@
   --dur: .25s;
   --font-ui: "Jost", "Futura", "Century Gothic", "Avenir Next", "Segoe UI", sans-serif;   /* geometric, luxe, quiet */
   --font-display: "Cormorant Garamond", "Cormorant", "Iowan Old Style", "Palatino Linotype", Georgia, serif;   /* titles and big figures */
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 17px;
+  --text-stat: 34px;
+  --track-tight: 0.005em;
+  --track: 0.02em;
+  --track-ui: 0.1em;
+  --track-wide: 0.12em;
+  --track-display: 0.14em;
+  --track-label: 0.15em;
   --z-sticky: 10;
   --z-dropdown: 100;
   --z-modal: 200;
@@ -271,4 +284,19 @@
   --scrim-filter: blur(5px) brightness(.92);
   --elev-1: 0 6px 18px rgba(28,25,23,.15);
   --elev-2: 0 24px 48px rgba(28,25,23,.24);
+}
+
+@media (prefers-contrast: more) {
+  :root, [data-theme="dark"] {
+    --stroke-divider: rgba(255,255,255,.4);
+    --stroke-divider-hover: rgba(255,255,255,.7);
+    --stroke-control: rgba(255,255,255,.8);
+    --tick-idle: rgba(255,255,255,.8);
+  }
+  [data-theme="light"], [data-theme="contrast"], [data-theme="paper"] {
+    --stroke-divider: rgba(0,0,0,.5);
+    --stroke-divider-hover: rgba(0,0,0,.8);
+    --stroke-control: rgba(0,0,0,.85);
+    --tick-idle: rgba(0,0,0,.85);
+  }
 }

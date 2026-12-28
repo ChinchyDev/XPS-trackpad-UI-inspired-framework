@@ -20,11 +20,11 @@
     .me-slider::-webkit-slider-thumb {
       box-shadow: 0 -2px 6px rgb(var(--color-text-primary-rgb) / calc(60% * var(--glow-strength)));
     }
-    :is(.me-tabs, .me-rail[data-axis="x"]) > button:is([aria-selected="true"], [aria-current="page"]) {
-      background: linear-gradient(180deg, rgb(var(--sig-rgb) / calc(var(--wash) * 1.6%)), transparent 80%);
-    }
     .me-rail:not([data-axis="x"]) > button:is([aria-selected="true"], [aria-current="page"]) {
       background: linear-gradient(calc(90deg * var(--dir)), rgb(var(--sig-rgb) / calc(var(--wash) * 1.6%)), transparent 80%);
+    }
+    :is(.me-tabs, .me-rail[data-axis="x"]) > button:is([aria-selected="true"], [aria-current="page"]) {
+      background: linear-gradient(180deg, rgb(var(--sig-rgb) / calc(var(--wash) * 1.6%)), transparent 80%);
     }
     @container me-side (min-width: 280px) {
       .me-side .me-rail:not([data-h]) > button:is([aria-selected="true"], [aria-current="page"]) {
@@ -49,22 +49,22 @@
       background: linear-gradient(calc(90deg * var(--dir)), rgb(var(--sig-rgb) / calc(var(--wash) * 1.8%)), transparent 70%);
     }
     .me-split > button:first-of-type[aria-pressed="true"] {
-      background: radial-gradient(ellipse at 100% 50%, rgb(var(--l-rgb) / 22%) 0%, transparent 80%);
+      background: radial-gradient(ellipse at calc(50% + 50% * var(--dir)) 50%, rgb(var(--l-rgb) / 22%) 0%, transparent 80%);
     }
     .me-split > button:first-of-type::after {
-      box-shadow: inset calc(4px * var(--glow-strength)) 0 10px rgb(var(--l-rgb) / 25%), calc(-2px * var(--glow-strength)) 0 8px rgb(var(--l-rgb) / 25%);
+      box-shadow: inset calc(4px * var(--glow-strength) * var(--dir)) 0 10px rgb(var(--l-rgb) / 25%), calc(-2px * var(--glow-strength) * var(--dir)) 0 8px rgb(var(--l-rgb) / 25%);
     }
     .me-split > button:last-of-type[aria-pressed="true"] {
-      background: radial-gradient(ellipse at 0% 50%, rgb(var(--r-rgb) / 22%) 0%, transparent 80%);
+      background: radial-gradient(ellipse at calc(50% - 50% * var(--dir)) 50%, rgb(var(--r-rgb) / 22%) 0%, transparent 80%);
     }
     .me-split > button:last-of-type::after {
-      box-shadow: inset calc(-4px * var(--glow-strength)) 0 10px rgb(var(--r-rgb) / 25%), calc(2px * var(--glow-strength)) 0 8px rgb(var(--r-rgb) / 25%);
+      box-shadow: inset calc(-4px * var(--glow-strength) * var(--dir)) 0 10px rgb(var(--r-rgb) / 25%), calc(2px * var(--glow-strength) * var(--dir)) 0 8px rgb(var(--r-rgb) / 25%);
     }
     .me-split[data-chosen="l"]::after {
-      box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--l), calc(-4px * var(--glow-strength)) 0 12px rgb(var(--l-rgb) / calc(100% * var(--glow-strength)));
+      box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--l), calc(-4px * var(--glow-strength) * var(--dir)) 0 12px rgb(var(--l-rgb) / calc(100% * var(--glow-strength)));
     }
     .me-split[data-chosen="r"]::after {
-      box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--r), calc(4px * var(--glow-strength)) 0 12px rgb(var(--r-rgb) / calc(100% * var(--glow-strength)));
+      box-shadow: 0 0 calc(10px * var(--glow-strength)) var(--r), calc(4px * var(--glow-strength) * var(--dir)) 0 12px rgb(var(--r-rgb) / calc(100% * var(--glow-strength)));
     }
     .me-split > button[aria-busy="true"]::before {
       background: conic-gradient(from var(--me-a), var(--sig) 0deg, rgb(var(--sig-rgb) / 35%) 40deg, transparent 95deg, transparent 360deg);

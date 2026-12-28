@@ -42,7 +42,7 @@ test.describe('cascade layers', () => {
 
 test.describe('design tokens (W3C DTCG)', () => {
   test('the source files are DTCG: every leaf has $value and a $type', () => {
-    for (const f of ['core', 'dark', 'light']) {
+    for (const f of ['core', 'dark', 'light', 'contrast']) {
       const j = JSON.parse(read(`tokens/${f}.tokens.json`)), bad = [];
       (function walk(n, p) { for (const [k, v] of Object.entries(n)) { if (k.startsWith('$')) continue; if (v && typeof v === 'object' && '$value' in v) { if (!v.$type) bad.push(p.concat(k).join('.')); } else if (v && typeof v === 'object') walk(v, p.concat(k)); } })(j, []);
       expect(bad, f).toEqual([]);
@@ -62,11 +62,12 @@ test.describe('design tokens (W3C DTCG)', () => {
     t.accent.base.$value = '#bde8f2';
     expect(gate('light', themeForGate('light', t, 'light')).join('\n')).toMatch(/accent fill/);
   });
-  test('the primitives left edgelit.css: only the prefers-contrast overrides still set colour tokens by hand', () => {
+  test('the primitives left edgelit.css: no colour, stroke, or tick tokens are set by hand (including prefers-contrast)', () => {
     const tokensLayer = postcss.parse(css).nodes.find(n => n.type === 'atrule' && n.name === 'layer' && n.params === 'tokens');
-    const defined = []; tokensLayer.walkDecls(d => { if (d.parent.parent?.params?.includes('prefers-contrast')) return; if (/^--font-/.test(d.prop) && /data-font|^:root$/.test(d.parent.selector)) return;   // hand-authored font presets (editorial default / studio), not generated colour tokens
-      if (/^--(color|radius|space|font|z|accent|ok|warn|err|info|stroke|wash|glow|scrim|elev|on-signal|tick)\b/.test(d.prop) && !/-rgb$/.test(d.prop)) defined.push(d.prop); });
+    const defined = []; tokensLayer.walkDecls(d => { if (/^--font-/.test(d.prop) && /data-font|^:root$/.test(d.parent.selector)) return;   // hand-authored font presets (editorial default / studio), not generated colour tokens
+      if (/^--(color|radius|space|font|text|track|z|accent|ok|warn|err|info|stroke|wash|glow|scrim|elev|on-signal|tick)\b/.test(d.prop) && !/-rgb$/.test(d.prop)) defined.push(d.prop); });
     expect(defined).toEqual([]);
+    expect(read('dist/tokens.css')).toContain('@media (prefers-contrast: more)');
   });
   test('generated CSS holds the same primitives the framework used before, per theme', async ({ page }) => {
     for (const [theme, hash] of [['dark', '#app'], ['light', '#app-light']]) {
@@ -84,12 +85,16 @@ test.describe('design tokens (W3C DTCG)', () => {
     expect(t.cssVars['--color-panel'].dark).toBe('#1b1f27'); expect(t.cssVars['--color-panel'].light).toBe('#e9ecef');
     for (const p of ['midnight', 'paper', 'contrast']) expect(t.cssVars['--color-panel'][p], p).toBeTruthy();
     expect(t.cssVars['--radius-micro']).toBe('2px');
+    expect(t.cssVars['--text']).toBe('12px');
+    expect(t.cssVars['--track-ui']).toBe('0.1em');
     expect(JSON.parse(read('dist/tokens.json')).core.space['4']).toBe('16px');
+    expect(JSON.parse(read('dist/tokens.json')).core.text.stat).toBe('34px');
   });
   test('the Tailwind preset points at the CSS variables (so both themes work)', () => {
     const p = require('../dist/tailwind.preset.js').theme.extend;
     expect(p.colors.panel).toBe('var(--color-panel)'); expect(p.colors.accent).toEqual({ DEFAULT: 'var(--accent)', text: 'var(--accent-text)' });
     expect(p.spacing['4']).toBe('var(--space-4)'); expect(p.borderRadius.float).toBe('var(--radius-float)'); expect(p.fontFamily.display).toEqual(['var(--font-display)']);
+    expect(p.fontSize.base).toBe('var(--text)'); expect(p.letterSpacing.ui).toBe('var(--track-ui)');
   });
   test('every var(--x) used in the framework or the pages is defined somewhere', () => {
     const files = ['edgelit.css', 'dist/tokens.css', 'dist/fallback.css', 'garden.html', 'gallery.html', 'dashboard.html', 'icons.html', 'edgelit.js', 'edgelit-icons.js'].map(read).join('\n');

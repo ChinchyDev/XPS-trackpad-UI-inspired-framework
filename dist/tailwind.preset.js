@@ -55,6 +55,23 @@ module.exports = {
           "var(--font-display)"
         ]
       },
+      "fontSize": {
+        "xs": "var(--text-xs)",
+        "sm": "var(--text-sm)",
+        "base": "var(--text)",
+        "md": "var(--text-md)",
+        "lg": "var(--text-lg)",
+        "xl": "var(--text-xl)",
+        "stat": "var(--text-stat)"
+      },
+      "letterSpacing": {
+        "tight": "var(--track-tight)",
+        "base": "var(--track)",
+        "ui": "var(--track-ui)",
+        "wide": "var(--track-wide)",
+        "display": "var(--track-display)",
+        "label": "var(--track-label)"
+      },
       "zIndex": {
         "sticky": "var(--z-sticky)",
         "dropdown": "var(--z-dropdown)",
