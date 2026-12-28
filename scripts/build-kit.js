@@ -40,6 +40,12 @@ function iconsList() {
   const names = f => [...rd(f).matchAll(/id="i-([a-z0-9-]+)"/g)].map(m => '`' + m[1] + '`').join(', ');
   return names('icons/sprite.svg') + '. Extended set (requires `edgelit-icons-extended.js`): ' + names('icons/sprite-extended.svg');
 }
+function templatesList() {
+  const dir = path.join(root, 'kit-src', 'templates');
+  if (!fs.existsSync(dir)) return 'see `templates/README.md`';
+  const htmls = fs.readdirSync(dir).filter(f => f.endsWith('.html')).sort();
+  return htmls.length ? htmls.map(f => '`' + f + '`').join(', ') : 'see `templates/README.md`';
+}
 
 const fontFiles = f => f.startsWith('fonts/');
 /** variant 'kit' (agent-kit/: offline fonts bundled) or 'release' (the zip: no fonts, Google Fonts opt-in only). */
@@ -47,7 +53,7 @@ function build(variant = 'kit') {
   const online = variant === 'release';
   const pkg = JSON.parse(rd('package.json'));
   const strip = (t, keep, drop) => t.replace(new RegExp(`<!--${drop}-->[\\s\\S]*?<!--/${drop}-->\\n?`, 'g'), '').replace(new RegExp(`<!--/?${keep}-->`, 'g'), '');
-  let design = strip(rd('kit-src/DESIGN.template.md'), online ? 'online' : 'local', online ? 'local' : 'online').replace('{{version}}', pkg.version || '0.0.0').replace('{{tokens}}', tokensSection()).replace('{{icons}}', iconsList());
+  let design = strip(rd('kit-src/DESIGN.template.md'), online ? 'online' : 'local', online ? 'local' : 'online').replace('{{version}}', pkg.version || '0.0.0').replace('{{tokens}}', tokensSection()).replace('{{icons}}', iconsList()).replace('{{templates}}', templatesList());
   // 2.0a A4: if this repo has an edgelit.config.json, merge it into DESIGN.md through the SAME
   // delimited-block mechanism the CLI uses — generated content is never hand-edited, and a
   // user project's overlay survives kit regeneration because it lives outside the template.
@@ -76,6 +82,14 @@ function build(variant = 'kit') {
   if (!online) { files.set('README.md', rd('kit-src/README.md')); files.set('LICENSE-FONTS.md', rd('kit-src/LICENSE-FONTS.md')); }
   // starter.html is rendered from starter.template.html with the kit's default answers (dark, ltr, stock accent, self-host fonts).
   files.set('examples/starter.html', require('../edgelit-init.js').renderStarter(require('../edgelit-init.js').DEFAULTS, { prefix: '../' }));
+  // Opt-in page layout templates (kit-src/templates/* -> templates/* in both agent-kit and release zip).
+  const tplDir = path.join(root, 'kit-src', 'templates');
+  if (fs.existsSync(tplDir)) {
+    for (const f of fs.readdirSync(tplDir).sort()) {
+      const full = path.join(tplDir, f);
+      if (fs.statSync(full).isFile()) files.set(`templates/${f}`, fs.readFileSync(full));
+    }
+  }
   return files;
 }
 
