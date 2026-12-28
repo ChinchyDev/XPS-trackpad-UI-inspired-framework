@@ -1,6 +1,6 @@
 /* Self-hosted fonts (latin + latin-ext), all SIL OFL 1.1:
-   Editorial (default): Jost 300-600 + Cormorant Garamond 500-700
-   Studio (data-font="studio"): Saira 500-700 + Inter 400-700 + JetBrains Mono 400-600 */
+   Studio (default): Saira 500-700 + Inter 400-700 + JetBrains Mono 400-600
+   Editorial (data-font="editorial"): Jost 300-600 + Cormorant Garamond 500-700 */
 /* latin-ext */
 @font-face {
   font-family: 'Cormorant Garamond';

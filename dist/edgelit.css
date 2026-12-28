@@ -12,8 +12,8 @@
 
 /* --- inlined: fonts/fonts.css --- */
 /* Self-hosted fonts (latin + latin-ext), all SIL OFL 1.1:
-   Editorial (default): Jost 300-600 + Cormorant Garamond 500-700
-   Studio (data-font="studio"): Saira 500-700 + Inter 400-700 + JetBrains Mono 400-600 */
+   Studio (default): Saira 500-700 + Inter 400-700 + JetBrains Mono 400-600
+   Editorial (data-font="editorial"): Jost 300-600 + Cormorant Garamond 500-700 */
 /* latin-ext */
 @font-face {
   font-family: 'Cormorant Garamond';
@@ -678,7 +678,7 @@
 
   /* ---------- 4. BUTTONS (flush, top light-bar) ----------------------------- */
   .me-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-    min-height: var(--control-h); padding: 0 var(--space-4); cursor: pointer; text-transform: uppercase;
+    min-height: var(--control-h); padding: 0 var(--space-4); cursor: pointer; text-transform: uppercase; text-decoration: none;
     font-size: var(--text-sm); letter-spacing: var(--track-ui); font-weight: 600;
     background: var(--color-surface); border: 1px solid var(--stroke-control); border-radius: var(--radius-soft);
     color: var(--color-text-muted); transition: color var(--dur), border-color var(--dur), background var(--dur); }
@@ -931,6 +931,7 @@
       linear-gradient(calc(90deg * var(--dir)), color-mix(in srgb, var(--sig) 45%, transparent), transparent) 0 0 / 14px 100% no-repeat scroll,
       linear-gradient(270deg, color-mix(in srgb, var(--sig) 45%, transparent), transparent) 100% 0 / 14px 100% no-repeat scroll;
     background-color: var(--color-panel); }   /* covers match the surface they sit on */
+  .me-table-wrap[data-flow] { max-height: none; }
   .me-table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .me-table[data-sticky-col] :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--color-panel); border-inline-end: 1px solid var(--stroke-divider); }
   .me-table[data-sticky-col] thead th:first-child { z-index: 4; background: var(--color-surface); }
@@ -995,7 +996,7 @@
 
   /* Notifications are a NOTCH: they hang from the top edge of the viewport, open from the middle outward, and only the
      BOTTOM edge is lit. That edge appears first (it peeks out alone) to catch the eye, then the body drops in behind it. */
-  .me-toasts { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); z-index: var(--z-toast);
+  .me-toasts { position: fixed; top: var(--toast-top, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); z-index: var(--z-toast);
     width: min(440px, calc(100vw - 32px)); pointer-events: none; }
   .me-toasts > .me-alert { pointer-events: auto; width: 100%; justify-content: center; align-items: center; text-align: start; border: 0; border-start-start-radius: 0; border-start-end-radius: 0; border-end-end-radius: var(--radius-float); border-end-start-radius: var(--radius-float);
     background: var(--color-overlay); padding: var(--space-3) var(--space-6) calc(var(--space-3) + 2px);
@@ -1046,6 +1047,7 @@
     --drawer-from: 100%; }
   dialog.me-drawer[data-side="start"] { inset-inline: 0 auto; border-inline-start: 0; border-inline-end: 1px solid var(--stroke-divider-hover); --drawer-from: -100%; }
   dialog.me-drawer[open] { display: flex; flex-direction: column; animation: me-drawer-in .3s var(--ease); }
+  dialog.me-drawer::backdrop { background: var(--scrim); backdrop-filter: var(--scrim-filter); }
   dialog.me-drawer .me-scroll { flex: 1; min-height: 0; }
   dialog.me-drawer .me-modal-body { flex: 1; max-height: none; }
   @keyframes me-drawer-in { from { transform: translateX(calc(var(--drawer-from) * var(--dir))); } }

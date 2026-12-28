@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.1 — 2026-12-29
+
+### Fixed
+- **`<a class="me-btn">` underline:** Added `text-decoration: none` to `.me-btn` so anchor-tag buttons never inherit browser underlines.
+- **`.me-table-wrap[data-flow]`:** Opt-out modifier removing `max-height: 360px` so tall full-page tables (e.g. comparison matrices) scroll vertically with the page while keeping horizontal scroll + `data-sticky-col`.
+- **`<me-drawer modal>`:** Optional `modal` attribute opens the drawer with `showModal()`, adding native `::backdrop` scrim (`var(--scrim)`) and click-outside dismissal.
+- **`.me-toasts` `--toast-top` token:** Exposed `--toast-top` (defaults to `env(safe-area-inset-top, 0px)`) so pages with tall sticky headers can offset notifications in one token line.
+- **Docs & comments:** Updated `fonts/fonts.css` header comment to reflect Studio default, and clarified `ME.validate.form()` returning `{ check(), destroy() }` in `DESIGN.md`.
+
 ## 3.2.0 — 2026-12-29
 
 ### Added

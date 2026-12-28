@@ -223,6 +223,7 @@ class MeDrawer extends HTMLElement {
     refire(this, this._dlg, 'close'); refire(this, this._dlg, 'cancel');
     this._dlg.addEventListener('close', () => { this._invoker?.focus({ preventScroll: true }); this._invoker = null; });
     this._dlg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); } });   // non-modal dialogs get no native Esc
+    this._dlg.addEventListener('click', e => { if (this.hasAttribute('modal') && e.target === this._dlg) this.close(); });
     if (this.hasAttribute('open')) this.show();
   }
   attributeChangedCallback(n, o, v) {
@@ -243,7 +244,7 @@ class MeDrawer extends HTMLElement {
   show() {
     if (!this._dlg || this._dlg.open) return;
     this._invoker = document.activeElement === document.body ? (pointerInvoker && pointerInvoker.isConnected ? pointerInvoker : null) : document.activeElement;
-    this._dlg.show();
+    this.hasAttribute('modal') ? this._dlg.showModal() : this._dlg.show();
     const f = this._dlg.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
     (f || this._dlg).focus({ preventScroll: true });
   }
