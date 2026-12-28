@@ -125,3 +125,40 @@ test.describe('template interactions: sign-in & form', () => {
     await expect(page.locator('#toasts .me-alert')).toContainText('eu-west-prod');
   });
 });
+
+test.describe('template interactions: dashboard, crud & settings', () => {
+  test('dashboard.html renders sparklines, main chart, and export action', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/dashboard.html'));
+    await expect(page.locator('.me-spark svg')).toHaveCount(4);
+    await expect(page.locator('#dash-chart path.line')).toHaveCount(2);
+    await page.click('#btn-export');
+    await expect(page.locator('#toasts .me-alert')).toContainText('Snapshot exported');
+  });
+
+  test('crud.html filters rows, creates a key via split dialog, and revokes via critical dialog', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/crud.html'));
+    await expect(page.locator('#crud-body tr')).toHaveCount(4);
+    await page.click('#filter-seg [data-status="paused"]');
+    await expect(page.locator('#crud-body tr')).toHaveCount(1);
+    await page.click('#filter-seg [data-status="all"]');
+    await page.click('#btn-new');
+    await page.fill('#k-name', 'ci-deploy');
+    await page.click('#edit-split [data-c="l"]');
+    await expect(page.locator('#crud-body tr')).toHaveCount(5);
+    await page.locator('#crud-body [data-del]').first().click();
+    await page.click('#btn-confirm-del');
+    await expect(page.locator('#crud-body tr')).toHaveCount(4);
+  });
+
+  test('settings.html switches tabs, toggles immediate switches, and saves committed form', async ({ page }) => {
+    await page.goto(url('agent-kit/templates/settings.html'));
+    await page.click('#tab-notif');
+    await expect(page.locator('#panel-notif')).toBeVisible();
+    const sw = page.locator('#panel-notif .me-switch').nth(1);
+    await sw.click();
+    await expect(sw).toHaveAttribute('aria-checked', 'true');
+    await page.click('#tab-gen');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('#toasts .me-alert')).toContainText('saved');
+  });
+});

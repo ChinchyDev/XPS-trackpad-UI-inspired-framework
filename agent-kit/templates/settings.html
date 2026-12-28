@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Settings — EdgeLit Template</title>
+  <link rel="stylesheet" href="../edgelit.css">
+  <style>
+    .set-shell { max-width: 780px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
+    .set-head { display: flex; flex-direction: column; gap: var(--space-1); padding-bottom: var(--space-4); border-bottom: 1px solid var(--stroke-divider); }
+    .set-sub { color: var(--color-text-muted); font-size: var(--text-md); }
+    .set-panel { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+    .set-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-3); border-bottom: 1px solid var(--stroke-divider); }
+    .set-toggle-row:last-child { border-bottom: 0; }
+    .set-toggle-desc { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: 2px; }
+    .set-fields { display: flex; flex-direction: column; gap: var(--space-4); max-width: 420px; }
+    .set-foot { display: flex; justify-content: flex-end; padding-top: var(--space-3); border-top: 1px solid var(--stroke-divider); }
+  </style>
+</head>
+<body class="me">
+  <main class="set-shell">
+    <header class="set-head">
+      <span class="me-label">Workspace Preferences</span>
+      <h1 class="me-title">Settings</h1>
+      <p class="set-sub">Switches apply immediately; form fields save when committed.</p>
+    </header>
+
+    <div class="me-tabs" role="tablist" aria-label="Settings sections" id="set-tabs">
+      <button type="button" class="me-tab" role="tab" id="tab-gen" aria-selected="true" aria-controls="panel-gen">General</button>
+      <button type="button" class="me-tab" role="tab" id="tab-notif" aria-selected="false" aria-controls="panel-notif" tabindex="-1">Notifications</button>
+      <button type="button" class="me-tab" role="tab" id="tab-sec" aria-selected="false" aria-controls="panel-sec" tabindex="-1">Security</button>
+    </div>
+
+    <section class="me-panel set-panel" role="tabpanel" id="panel-gen" aria-labelledby="tab-gen">
+      <span class="me-label">Organisation Profile</span>
+      <form id="gen-form" class="set-fields" novalidate>
+        <div class="me-field">
+          <label class="me-label" for="s-org">Workspace name</label>
+          <div class="me-anchor"><input id="s-org" name="org" value="Northstar Labs"></div>
+          <span class="me-error-msg"></span>
+        </div>
+        <div class="me-field">
+          <label class="me-label" for="s-tz">Default timezone</label>
+          <div class="me-anchor">
+            <select id="s-tz" name="tz">
+              <option value="UTC">UTC</option>
+              <option value="Africa/Nairobi" selected>Africa / Nairobi (EAT)</option>
+              <option value="Europe/London">Europe / London (GMT)</option>
+            </select>
+            <span class="me-select-caret" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="set-foot">
+          <button type="submit" class="me-btn me-btn--primary">Save changes</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="me-panel set-panel" role="tabpanel" id="panel-notif" aria-labelledby="tab-notif" hidden>
+      <span class="me-label">Immediate-Effect Alerts</span>
+      <div>
+        <div class="set-toggle-row">
+          <div>
+            <div>Incident escalation emails</div>
+            <div class="set-toggle-desc">Send an email when a critical alert stays unacknowledged for 5 minutes.</div>
+          </div>
+          <button type="button" class="me-switch" role="switch" aria-checked="true" aria-label="Incident escalation emails"></button>
+        </div>
+        <div class="set-toggle-row">
+          <div>
+            <div>Weekly digest</div>
+            <div class="set-toggle-desc">Summary of throughput, errors, and quota usage every Monday.</div>
+          </div>
+          <button type="button" class="me-switch" role="switch" aria-checked="false" aria-label="Weekly digest"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="me-panel set-panel" role="tabpanel" id="panel-sec" aria-labelledby="tab-sec" hidden>
+      <span class="me-label">Access Controls</span>
+      <div>
+        <div class="set-toggle-row">
+          <div>
+            <div>Require passkey or 2FA</div>
+            <div class="set-toggle-desc">Enforce multi-factor authentication for all operators.</div>
+          </div>
+          <button type="button" class="me-switch" role="switch" aria-checked="true" aria-label="Require passkey or 2FA"></button>
+        </div>
+        <div class="set-toggle-row">
+          <div>
+            <div>Audit log retention (7 years)</div>
+            <div class="set-toggle-desc">Lock immutable audit trails against manual deletion.</div>
+          </div>
+          <button type="button" class="me-switch" role="switch" aria-checked="true" aria-label="Audit log retention"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="me-toasts" id="toasts" aria-live="polite"></div>
+  <script src="../edgelit-icons.js"></script>
+  <script src="../edgelit.js"></script>
+  <script>
+    const tabs = [...document.querySelectorAll('#set-tabs [role="tab"]')];
+    function activate(tab) {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => activate(t));
+      t.addEventListener('keydown', e => {
+        const nxt = e.key === ME.nextKey(e) ? (i + 1) % tabs.length : e.key === ME.prevKey(e) ? (i - 1 + tabs.length) % tabs.length : null;
+        if (nxt !== null) { e.preventDefault(); activate(tabs[nxt]); tabs[nxt].focus(); }
+      });
+    });
+
+    document.querySelectorAll('.me-switch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        const next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', String(next));
+        ME.toast(`${sw.getAttribute('aria-label')}: ${next ? 'enabled' : 'disabled'}`, { signal: 'info', host: document.getElementById('toasts') });
+      });
+    });
+
+    const form = document.getElementById('gen-form');
+    const val = ME.validate.form(form, { org: { required: true, messages: { required: 'Enter a workspace name' } } });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!val.check()) return;
+      ME.toast('Workspace settings saved', { signal: 'ok', host: document.getElementById('toasts') });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>List &amp; Detail (CRUD) — EdgeLit Template</title>
+  <link rel="stylesheet" href="../edgelit.css">
+  <style>
+    .crud-shell { max-width: 1040px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+    .crud-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding-bottom: var(--space-4); border-bottom: 1px solid var(--stroke-divider); }
+    .crud-head h1 { font: 600 22px/1.2 var(--font-display); letter-spacing: var(--track-display); text-transform: uppercase; }
+    .crud-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+    .crud-search { width: min(280px, 100%); }
+    .crud-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+    .crud-meta { color: var(--color-text-muted); font-size: var(--text-sm); }
+    .crud-actions { display: inline-flex; gap: var(--space-2); }
+  </style>
+</head>
+<body class="me">
+  <main class="crud-shell">
+    <header class="crud-head">
+      <div>
+        <span class="me-label">Inventory</span>
+        <h1 class="me-title">API Keys</h1>
+      </div>
+      <button type="button" class="me-btn me-btn--primary" id="btn-new">New key</button>
+    </header>
+
+    <section class="crud-bar" aria-label="Filter and search">
+      <div class="me-segmented" id="filter-seg" role="group" aria-label="Filter by status">
+        <button type="button" aria-pressed="true" data-status="all">All</button>
+        <button type="button" aria-pressed="false" data-status="active">Active</button>
+        <button type="button" aria-pressed="false" data-status="paused">Paused</button>
+      </div>
+      <div class="me-anchor crud-search">
+        <input id="crud-q" type="search" placeholder="Filter keys…" aria-label="Filter keys">
+      </div>
+    </section>
+
+    <div class="me-table-wrap">
+      <table class="me-table" id="crud-table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Environment</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="num">Requests</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="crud-body"></tbody>
+      </table>
+    </div>
+
+    <footer class="crud-foot">
+      <span class="crud-meta" id="crud-count">4 keys</span>
+      <nav class="me-pager" aria-label="Pagination">
+        <button type="button" aria-label="Previous page" disabled>&lsaquo;</button>
+        <button type="button" aria-current="page">1</button>
+        <button type="button" aria-label="Next page" disabled>&rsaquo;</button>
+      </nav>
+    </footer>
+  </main>
+
+  <dialog id="dlg-edit" aria-labelledby="dlg-edit-title">
+    <div class="me-modal-head">
+      <h2 class="me-title" id="dlg-edit-title">Create API Key</h2>
+      <button type="button" class="me-btn me-btn--ghost me-btn--icon" data-close aria-label="Close dialog">&times;</button>
+    </div>
+    <div class="me-modal-body">
+      <form id="edit-form" class="me-stack" novalidate>
+        <div class="me-field">
+          <label class="me-label" for="k-name">Key label</label>
+          <div class="me-anchor"><input id="k-name" name="name" placeholder="billing-worker"></div>
+          <span class="me-error-msg"></span>
+        </div>
+        <div class="me-field">
+          <label class="me-label" for="k-env">Environment</label>
+          <div class="me-anchor">
+            <select id="k-env" name="env">
+              <option value="Production">Production</option>
+              <option value="Staging">Staging</option>
+            </select>
+            <span class="me-select-caret" aria-hidden="true"></span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="me-split" id="edit-split">
+      <button type="button" data-c="l">Save key</button>
+      <button type="button" data-c="r">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-del" data-signal="err" aria-labelledby="dlg-del-title">
+    <div class="me-modal-head">
+      <h2 class="me-title" id="dlg-del-title">Revoke API Key</h2>
+      <button type="button" class="me-btn me-btn--ghost me-btn--icon" data-close aria-label="Close dialog">&times;</button>
+    </div>
+    <div class="me-modal-body">
+      <p id="del-copy">Revoking this key immediately blocks all clients using it.</p>
+    </div>
+    <div class="me-modal-foot">
+      <div class="me-pair">
+        <button type="button" class="me-btn" data-hot data-close>Keep key</button>
+        <button type="button" class="me-btn me-btn--danger" id="btn-confirm-del">Revoke key</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="me-toasts" id="toasts" aria-live="polite"></div>
+  <script src="../edgelit-icons.js"></script>
+  <script src="../edgelit.js"></script>
+  <script>
+    let rows = [
+      { id: 1, name: 'checkout-service', env: 'Production', status: 'active', reqs: '128,400' },
+      { id: 2, name: 'analytics-ingest', env: 'Production', status: 'active', reqs: '94,120' },
+      { id: 3, name: 'staging-runner', env: 'Staging', status: 'paused', reqs: '1,240' },
+      { id: 4, name: 'webhook-relay', env: 'Production', status: 'active', reqs: '41,890' }
+    ];
+    let filter = 'all', query = '', pendingDelete = null;
+    const tbody = document.getElementById('crud-body');
+    const dlgEdit = document.getElementById('dlg-edit');
+    const dlgDel = document.getElementById('dlg-del');
+
+    function render() {
+      const list = rows.filter(r => (filter === 'all' || r.status === filter) && (!query || r.name.toLowerCase().includes(query)));
+      document.getElementById('crud-count').textContent = `${list.length} ${list.length === 1 ? 'key' : 'keys'}`;
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td>${r.name}</td>
+          <td>${r.env}</td>
+          <td><span class="me-badge me-badge--fill" data-signal="${r.status === 'active' ? 'ok' : 'warn'}">${r.status}</span></td>
+          <td class="num">${r.reqs}</td>
+          <td><span class="crud-actions"><button type="button" class="me-btn me-btn--ghost" data-del="${r.id}">Revoke</button></span></td>
+        </tr>`).join('') || '<tr><td colspan="5" class="me-table-empty">No matching keys</td></tr>';
+    }
+    render();
+
+    document.querySelectorAll('#filter-seg button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.status;
+        document.querySelectorAll('#filter-seg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        render();
+      });
+    });
+    document.getElementById('crud-q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+
+    const editForm = document.getElementById('edit-form');
+    const editVal = ME.validate.form(editForm, { name: { required: true, messages: { required: 'Enter a key label' } } });
+    document.getElementById('btn-new').addEventListener('click', () => { editForm.reset(); dlgEdit.showModal(); document.getElementById('k-name').focus(); });
+    ME.split(document.getElementById('edit-split'), {
+      onChange(c) {
+        if (c === 'r') { dlgEdit.close(); return; }
+        if (c === 'l' && editVal.check()) {
+          rows.unshift({ id: Date.now(), name: editForm.elements.name.value.trim(), env: editForm.elements.env.value, status: 'active', reqs: '0' });
+          dlgEdit.close(); render();
+          ME.toast('API key created', { signal: 'ok', host: document.getElementById('toasts') });
+        }
+      }
+    });
+
+    tbody.addEventListener('click', e => {
+      const btn = e.target.closest('[data-del]');
+      if (!btn) return;
+      pendingDelete = +btn.dataset.del;
+      const item = rows.find(r => r.id === pendingDelete);
+      document.getElementById('del-copy').textContent = `Revoke "${item?.name}"? Clients using this key will immediately fail.`;
+      dlgDel.showModal();
+    });
+    document.getElementById('btn-confirm-del').addEventListener('click', () => {
+      rows = rows.filter(r => r.id !== pendingDelete);
+      dlgDel.close(); render();
+      ME.toast('API key revoked', { signal: 'warn', host: document.getElementById('toasts') });
+    });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog')?.close()));
+  </script>
+</body>
+</html>

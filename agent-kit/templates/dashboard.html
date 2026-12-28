@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard — EdgeLit Template</title>
+  <link rel="stylesheet" href="../edgelit.css">
+  <style>
+    .dash-shell { max-width: 1120px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
+    .dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; padding-bottom: var(--space-4); border-bottom: 1px solid var(--stroke-divider); }
+    .dash-sub { color: var(--color-text-muted); font-size: var(--text-md); margin-top: var(--space-1); }
+    .dash-panels { container: dash-panels / inline-size; display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+    .dash-panel { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+    .dash-list-row { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: var(--space-3); }
+    @container dash-panels (min-width: 720px) {
+      .dash-panels { grid-template-columns: 2fr 1fr; }
+    }
+  </style>
+</head>
+<body class="me">
+  <main class="dash-shell">
+    <header class="dash-head">
+      <div>
+        <span class="me-label">Operations Overview</span>
+        <h1 class="me-title">Cluster Telemetry</h1>
+        <p class="dash-sub">Live throughput, latency, and service health across 4 active regions.</p>
+      </div>
+      <button type="button" class="me-btn me-btn--primary" id="btn-export">Export snapshot</button>
+    </header>
+
+    <div class="me-alert" data-signal="warn" role="status">
+      <span class="me-glyph" aria-hidden="true">!</span>
+      <div>
+        <div class="me-alert-title">Queue depth elevated in eu-west-1</div>
+        <div>Worker pool is at 84% capacity. Scale replicas or inspect slow consumers before peak traffic.</div>
+      </div>
+    </div>
+
+    <section class="me-grid" style="--cell-min: 220px" aria-label="Key metrics">
+      <div class="me-stat">
+        <span class="me-label">Requests / sec</span>
+        <span class="me-stat-value">14.2k</span>
+        <span class="me-delta" data-signal="ok">+8.4% vs last week</span>
+        <div class="me-spark" id="sp-req"></div>
+      </div>
+      <div class="me-stat">
+        <span class="me-label">P95 Latency</span>
+        <span class="me-stat-value">42ms</span>
+        <span class="me-delta" data-signal="ok">-6ms vs baseline</span>
+        <div class="me-spark" id="sp-lat"></div>
+      </div>
+      <div class="me-stat">
+        <span class="me-label">Error Rate</span>
+        <span class="me-stat-value">0.12%</span>
+        <span class="me-delta" data-signal="warn">+0.04% today</span>
+        <div class="me-spark" id="sp-err" data-signal="warn"></div>
+      </div>
+      <div class="me-stat">
+        <span class="me-label">Availability</span>
+        <span class="me-stat-value">99.98%</span>
+        <span class="me-delta" data-signal="info">30-day rolling</span>
+        <div class="me-spark" id="sp-avail" data-signal="info"></div>
+      </div>
+    </section>
+
+    <section class="dash-panels" aria-label="Charts and recent activity">
+      <div class="me-panel dash-panel">
+        <span class="me-label" id="ch-lbl">Weekly Throughput (k req/min)</span>
+        <div class="me-chart" id="dash-chart" aria-labelledby="ch-lbl"></div>
+      </div>
+
+      <div class="me-panel dash-panel">
+        <span class="me-label">Recent Incidents</span>
+        <div class="me-list" id="incident-list">
+          <button type="button"><span class="dash-list-row"><span>Worker autoscaled (+4)</span><span class="me-badge me-badge--fill" data-signal="ok">Resolved</span></span></button>
+          <button type="button"><span class="dash-list-row"><span>Queue depth &gt; 80%</span><span class="me-badge me-badge--fill" data-signal="warn">Watching</span></span></button>
+          <button type="button"><span class="dash-list-row"><span>TLS cert rotated</span><span class="me-badge me-badge--fill" data-signal="info">Done</span></span></button>
+          <button type="button"><span class="dash-list-row"><span>DB failover drill</span><span class="me-badge me-badge--fill" data-signal="ok">Passed</span></span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="me-toasts" id="toasts" aria-live="polite"></div>
+  <script src="../edgelit-icons.js"></script>
+  <script src="../edgelit.js"></script>
+  <script>
+    ME.chart(document.getElementById('sp-req'), [11.2, 12.1, 11.8, 13.0, 13.5, 14.0, 14.2], { spark: true });
+    ME.chart(document.getElementById('sp-lat'), [51, 49, 48, 46, 45, 43, 42], { spark: true });
+    ME.chart(document.getElementById('sp-err'), [0.07, 0.08, 0.08, 0.09, 0.10, 0.11, 0.12], { spark: true });
+    ME.chart(document.getElementById('sp-avail'), [99.96, 99.97, 99.98, 99.98, 99.99, 99.98, 99.98], { spark: true });
+    ME.chart(document.getElementById('dash-chart'), [
+      { name: 'Current week', data: [11.4, 12.6, 12.1, 13.8, 14.2, 13.9, 14.5] },
+      { name: 'Previous week', data: [10.2, 11.0, 11.4, 12.0, 12.5, 12.2, 12.8], alt: true }
+    ], { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], unit: 'k', axis: true, table: true, caption: 'Weekly throughput' });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      ME.toast('Snapshot exported (JSON)', { signal: 'ok', host: document.getElementById('toasts') });
+    });
+    document.querySelectorAll('#incident-list button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#incident-list button').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      });
+    });
+  </script>
+</body>
+</html>
