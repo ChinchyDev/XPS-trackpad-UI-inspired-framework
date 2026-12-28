@@ -833,7 +833,8 @@ function table(tbl, o = {}) {
   const type = th => th.dataset.sort === 'num' || th.classList.contains('num') ? 'num' : th.dataset.sort === 'date' ? 'date' : 'text';
   const col = th => [...th.parentElement.children].indexOf(th);
   const val = (th, tr) => {
-    const t = (tr.children[col(th)]?.textContent || '').trim();
+    const cell = tr.children[col(th)];
+    const t = (cell?.dataset.sortValue ?? cell?.textContent ?? '').trim();
     if (!t) return { e: 1 };
     if (type(th) === 'num') { const n = parseFloat(t.replace(/[^\d.\-]/g, '')); return isNaN(n) ? { e: 1 } : { e: 0, n }; }
     if (type(th) === 'date') { const d = Date.parse(t); return isNaN(d) ? { e: 1 } : { e: 0, n: d }; }
@@ -902,8 +903,9 @@ function table(tbl, o = {}) {
     next.addEventListener('click', () => { if (page < pages) { page++; applyPage(); } });
     pagerEl.append(next);
   };
+  let applyFilter = null;
   if (inp && tb) {
-    const applyFilter = () => {
+    applyFilter = () => {
       const q = inp.value.trim().toLowerCase(); let shown = 0;
       for (const r of tb.rows) {
         if (r === emptyRow) continue;
@@ -919,7 +921,11 @@ function table(tbl, o = {}) {
   } else if (pageSize) {
     applyPage();
   }
-  const api = { setPage(p) { page = Math.max(1, +p || 1); applyPage(); }, destroy() { pagerEl?.remove(); tbl._meTable = null; } };
+  const api = {
+    setPage(p) { page = Math.max(1, +p || 1); applyPage(); },
+    refresh() { if (!tb) return; [...tb.rows].filter(r => r !== emptyRow).forEach((r, i) => r._mi = i); if (sortTh) applySort(); if (applyFilter) applyFilter(); else if (pageSize) applyPage(); },
+    destroy() { pagerEl?.remove(); tbl._meTable = null; }
+  };
   tbl._meTable = api; return api;
 }
 

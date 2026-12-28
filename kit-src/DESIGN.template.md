@@ -48,7 +48,7 @@ Rules:
 3. **Light is information.** Where the light sits says what the thing is (section 3). Brighter = more engaged.
 4. **Quiet colour.** Neutral charcoal or soft grey everywhere. Colour appears only as the one accent (cyan by default) and four *signal* colours that mean something.
 5. **Sharp and precise.** Radius is a *signal*, hard-capped at 4px. Nothing is ever a circle.
-6. **Premium, not techy.** Geometric sans (Jost) for UI, a high-contrast serif (Cormorant Garamond) for titles and big figures. Wide-tracked small caps for labels. Generous space.
+6. **Crisp, deliberate typography.** Studio pairing by default: Inter for UI, Saira for display titles and KPIs, JetBrains Mono for data (opt-in Editorial pairing: Jost + Cormorant Garamond via `data-font="editorial"`). Wide-tracked small caps for labels. Generous space.
 
 ## 2. Hard rules (a design that breaks one of these is wrong)
 
@@ -163,7 +163,7 @@ Then use the hashes in your HTML:
 ```
 
 - **Put `class="me"` on `<body>`** (or on one root element that wraps all UI). Without it the framework's base type, canvas background, reduced-motion handling and print styles do not apply. Popovers and dialogs must live inside it.
-<!--local-->- Keep the folder layout: `edgelit.css` imports `fonts/fonts.css`, `dist/tokens.css`, `dist/accents.css`, `dist/fallback.css`. Don't move them apart.<!--/local-->
+<!--local-->- **CSS loading:** Either link the single-file bundle `dist/edgelit.css` (inlines tokens, accents, fallback, and `@font-face` rules; just keep `fonts/` alongside `dist/`), OR link root `edgelit.css` and keep `fonts/fonts.css` + `dist/tokens.css`, `dist/accents.css`, `dist/fallback.css` in the same folder layout.<!--/local-->
 <!--online-->- Keep the folder layout: `edgelit.css` imports `dist/tokens.css`, `dist/accents.css` and `dist/fallback.css`. Don't move them apart. This package bundles no font files: add the Google Fonts links above (opt-in) or self-hosted `@font-face` rules; until then the fallback font stacks apply.<!--/online-->
 - **Cascade layers:** `reset < tokens < base < components < utilities`. Your own *un-layered* CSS automatically beats the framework with no specificity fights. Prefer overriding **tokens** (`:root{ --accent:... }`) over overriding components.
 - **No build step is required.** The CSS and JS work from `file://`. JS is only needed for charts, date/combobox/palette/upload/tree/toolbar/wizard/scroll/split/toast/table/validate, and the custom elements. Buttons, fields, tabs (styling), tables, alerts, badges, panels, modals (`<dialog>`) are CSS only.
@@ -231,7 +231,11 @@ Or `ME.toast('Saved', { signal:'ok', action:{label:'Undo', run(){…}}, ms:4000 
 <div class="me-stat" data-signal="warn"><span class="me-label">Soil moisture</span><span class="me-stat-value me-sig">41%</span><span class="me-delta">▼ 6 pts</span><span class="me-spark" id="sp" role="img" aria-label="Falling"></span></div>
 <div class="me-meter" style="--v:62%" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" aria-label="Done"><i></i></div>
 ```
-Charts: `ME.chart(host, [1,3,2,4], { labels:[...], unit:' L', axis:true, step:false, spark:false, table:true })` or `<me-chart values="[1,3,2]" labels='["a","b","c"]' axis table label="Water use">`. Bar charts: `ME.bars(...)` / `<me-bars values="[...]" stacked axis>`. Statistical pie/donut charts: `ME.pie(...)` / `<me-pie slices='[...]' donut>`. Charts are accessible (visually hidden data table, titled points, keyboard roving). **Series colours are the accent or a signal, never a palette.**
+Charts:
+- **Line / area / step / sparkline:** `ME.chart(host, [{ name: 'Now', data: [1,3,2,4] }, { name: 'Before', data: [2,2,3,3], alt: true }], { labels: ['Mon','Tue','Wed','Thu'], unit: ' L', axis: true, table: true })` or `<me-chart values="[1,3,2]" labels='["a","b","c"]' axis table label="Water use">`.
+- **Bar (grouped / stacked / negative):** `ME.bars(host, [{ name: 'Billed', data: [40,55,60] }, { name: 'Paid', data: [32,48,58], signal: 'ok' }], { labels: ['Jan','Feb','Mar'], stacked: false, axis: true, unit: '$', table: true })` or `<me-bars values="[...]" stacked axis>`.
+- **Pie / donut (Rule Zero statistical data-viz exception):** `ME.pie(host, [{ name: 'Tuition', value: 4200 }, { name: 'Lab', value: 800, signal: 'ok' }, { name: 'Overdue', value: 300, signal: 'err' }], { donut: true, unit: '$', table: true })` or `<me-pie slices='[...]' donut>`.
+All charts are accessible (visually hidden data table, titled points, toggleable legend, keyboard roving). **Series colours are the accent or a signal, never a palette.**
 
 **Table.**
 ```html
@@ -241,7 +245,7 @@ Charts: `ME.chart(host, [1,3,2,4], { labels:[...], unit:' L', axis:true, step:fa
 </div>
 ```
 Always `scope="col"`, always wrap in `.me-table-wrap` (scroll + lit thumb). Row hover and selected are different (rule 9). Empty state: `<div class="me-empty">`.
-Sortable: mark headers `th[data-sort="str|num|date"]` and call `ME.table(tbl)` (or wrap in `<me-data-table>`) — click cycles ascending → descending → none with `aria-sort` and a caret, empty cells sort last, sort is stable. Filter: `ME.table(tbl, { filter: '#flt' })` takes an input element or selector (auto-discovered alternative: `input[data-filter="#my-table"]`); non-matching rows hide and a `.me-table-empty` row appears. `<me-data-table filterable>` prepends its own search input (`filter-placeholder` to rename). Pagination is not in this version.
+Sortable, filterable & paginated: mark headers `th[data-sort="str|num|date"]` and call `const tblApi = ME.table(tbl, { filter: '#flt', pageSize: 10 })` (or wrap in `<me-data-table sortable filterable>`). Click cycles ascending → descending → none with `aria-sort` and a caret; empty cells sort last and sort is stable. Put `data-sort-value="..."` on any `<td>` to sort formatted currency/date cells by raw value. Pagination activates via `pageSize` (or `data-page-size="10"` on `<table>`) and exposes `tblApi.setPage(n)`. After replacing `<tbody>` rows dynamically, call `tblApi.refresh()` to re-index, re-sort, re-filter, and re-paginate cleanly.
 
 **Tabs, breadcrumbs, pager, steps, accordion.**
 ```html
@@ -253,7 +257,7 @@ Sortable: mark headers `th[data-sort="str|num|date"]` and call `ME.table(tbl)` (
 ```
 The framework styles tabs and fades a clipped strip (`ME.tabsOverflow`, wired by `ME.init`), but **you** write selection and arrow-key handling (WAI-ARIA tabs pattern: roving `tabindex`, `aria-selected`). Use `ME.nextKey(e)` / `ME.prevKey(e)` so the arrows follow the reading direction. Plain `<button>`s inside `.me-tabs` are styled as tabs; `.me-tab` is optional.
 
-**App shell.** Side navigation `nav.me-side` containing `.me-side-set` groups, each `.me-label` + `.me-rail` of buttons `<button aria-current="page"><svg class="me-ico">..</svg><span class="me-side-txt">Overview</span><span class="me-badge">3</span></button>`, and a `.me-side-foot` icon group. It collapses to an icon rail with hover tags. Top bar: `header.me-nav` with `.me-tabs` and `.me-nav-end`. Page heading: `.me-title` plus a `.me-dim` subtitle.
+**App shell.** Side navigation `nav.me-side` (default `min-width: 220px`; add `data-min` to collapse to the `64px` icon rail with hover tags) containing `.me-side-set` groups, each `.me-label` + `.me-rail` of buttons `<button aria-current="page"><svg class="me-ico">..</svg><span class="me-side-txt">Overview</span><span class="me-badge">3</span></button>`, and a `.me-side-foot` icon group. Top bar: `header.me-nav` with `.me-tabs` and `.me-nav-end`. Page heading: `.me-title` plus a `.me-dim` subtitle.
 
 **Dialog.** Native `<dialog>` only.
 ```html

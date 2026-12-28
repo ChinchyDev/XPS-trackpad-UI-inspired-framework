@@ -645,3 +645,26 @@ test.describe('upload progress & async onUpload (3.1)', () => {
     await expect(page.locator('#up-async .me-badge')).toHaveText('Uploaded');
   });
 });
+
+test.describe('table data-sort-value & refresh (3.1.1)', () => {
+  test('sorts formatted cells via data-sort-value and re-applies after refresh()', async ({ page }) => {
+    await app(page, '#app-components');
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend',
+        '<table class="me-table" id="t-311"><thead><tr><th data-sort="num">Fee</th></tr></thead><tbody>' +
+        '<tr><td data-sort-value="1200">$1,200.00</td></tr>' +
+        '<tr><td data-sort-value="450">$450.00</td></tr>' +
+        '</tbody></table>');
+      window.__t311 = ME.table(document.querySelector('#t-311'));
+    });
+    await page.click('#t-311 th[data-sort] button');
+    await expect(page.locator('#t-311 tbody tr').first()).toContainText('$450.00');
+    await page.evaluate(() => {
+      document.querySelector('#t-311 tbody').innerHTML =
+        '<tr><td data-sort-value="900">$900.00</td></tr>' +
+        '<tr><td data-sort-value="150">$150.00</td></tr>';
+      window.__t311.refresh();
+    });
+    await expect(page.locator('#t-311 tbody tr').first()).toContainText('$150.00');
+  });
+});

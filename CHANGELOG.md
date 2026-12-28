@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.1 — 2026-12-29
+
+### Fixed
+- **`.me-side` default width:** Added `min-width: 220px` on `.me-side` (`64px` on `.me-side[data-min]`) so sidebars using `container: me-side / inline-size` never collapse to 0px inside `grid-template-columns: auto 1fr` app shells.
+- **`ME.table` dynamic data & custom sort keys:** Added `td[data-sort-value]` support for formatted currency/date cells and a `.refresh()` API method to re-index, re-sort, re-filter, and re-paginate after replacing `<tbody>` rows.
+- **`DESIGN.md` accuracy polish:** Updated Section 1 to reflect the Studio default font pairing, clarified `dist/edgelit.css` vs. root `edgelit.css` in Section 6, added concise `ME.bars` / `ME.pie` data-shape examples, and documented `ME.table` pagination (`pageSize`), `data-sort-value`, and `.refresh()` in Section 7.
+
 ## 3.1.0 — 2026-12-29
 
 ### Added

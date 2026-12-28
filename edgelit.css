@@ -589,7 +589,7 @@
   .me-list > button[aria-pressed="true"]::before, .me-list > button[aria-pressed="true"]::after { opacity: 1; }
 
   /* ---------- 10d. SIDE NAV + BAR CHART ------------------------------------- */
-  .me-side { position: relative; z-index: 5; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); min-width: 0; }   /* no fill, no rule: the rails ARE the panels */
+  .me-side { position: relative; z-index: 5; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); min-width: 220px; }   /* no fill, no rule: the rails ARE the panels */
   .me-side-set { display: flex; flex-direction: column; gap: var(--space-2); }
   .me-side-set > .me-label { padding-inline-start: 2px; }
   /* icons: 16px grid, 1.25 stroke, square caps, mitred joins, no circles. One segment (stroke:var(--ico-l)) lights with the item. */
@@ -605,7 +605,7 @@
   .me-side .me-rail > button { justify-content: flex-start; }
   .me-side .me-rail > button > .me-side-txt { flex: 1; min-width: 0; text-align: start; }
   /* collapsed: icon-only rail; the label becomes a floating tag on hover / focus */
-  .me-side[data-min] { align-items: stretch; padding-inline: var(--space-3); }
+  .me-side[data-min] { align-items: stretch; padding-inline: var(--space-3); min-width: 64px; }
   .me-side[data-min] .me-side-set > .me-label { display: none; }
   /* a count becomes a tiny vertical light-bar on the button's outer edge; the number stays in the accessible name (text is clipped, not removed) */
   .me-side[data-min] .me-rail > button > .me-badge { position: absolute; inset-inline-end: 4px; top: 26%; bottom: 26%; width: 2px; height: auto; padding: 0; overflow: hidden; font-size: 0; letter-spacing: 0; color: transparent;
